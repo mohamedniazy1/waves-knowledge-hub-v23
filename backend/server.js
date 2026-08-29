@@ -1,5 +1,6 @@
 const express = require('express');
 const path = require('path');
+const fs = require('fs');
 const { Pool } = require('pg');
 require('dotenv').config({ path: path.join(__dirname, '.env') });
 
@@ -52,4 +53,21 @@ app.post('/api/state', async (req,res)=>{
 });
 
 app.get('/{*splat}', (req,res)=>res.sendFile(path.join(__dirname,'../frontend/index.html')));
-app.listen(port, ()=>console.log(`Waves Knowledge Hub V23 running on http://localhost:${port}`));
+async function start() {
+  try {
+    const schemaPath = path.join(__dirname, '../db/schema.sql');
+
+if (fs.existsSync(schemaPath)) {
+  await pool.query(fs.readFileSync(schemaPath, 'utf8'));
+}
+
+    app.listen(port, () =>
+      console.log(`Waves Knowledge Hub V23 running on http://localhost:${port}`)
+    );
+  } catch (error) {
+    console.error('Failed to initialize database:', error);
+    process.exit(1);
+  }
+}
+
+start();
