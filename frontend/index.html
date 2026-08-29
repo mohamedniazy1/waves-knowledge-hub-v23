@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<meta name="description" content="Waves Knowledge Hub V22 - Enterprise Operations Intelligence Platform">
+<title>WAVES KNOWLEDGE HUB V22</title>
+<style>
+:root{
+  --bg:#f5f7fb;--surface:#fff;--surface2:#f8fafc;--hover:#f1f5f9;--text:#172033;
+  --text2:#526078;--muted:#8a96aa;--border:#e4e9f1;--primary:#f59e0b;--primary2:#d97706;
+  --blue:#2563eb;--green:#10b981;--red:#ef4444;--purple:#8b5cf6;--cyan:#06b6d4;
+  --shadow:0 10px 35px rgba(20,35,60,.07);--radius:16px;
+}
+[data-theme="dark"]{
+  --bg:#0b1020;--surface:#111827;--surface2:#151d2e;--hover:#1a2436;--text:#f3f6fb;
+  --text2:#aeb9ca;--muted:#71809a;--border:#273247;--shadow:0 12px 35px rgba(0,0,0,.25)
+}
+*{box-sizing:border-box}html,body{margin:0;height:100%;font-family:Inter,Segoe UI,Tahoma,Arial,sans-serif;background:var(--bg);color:var(--text)}
+button,input,select,textarea{font:inherit}button{cursor:pointer;border:0}a{text-decoration:none;color:inherit}
+.app{height:100vh;display:flex;overflow:hidden}.sidebar{width:260px;background:var(--surface);border-left:1px solid var(--border);display:flex;flex-direction:column;transition:.25s;z-index:40}
+.sidebar.collapsed{width:76px}.brand{height:72px;padding:14px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:12px}
+.logo{width:40px;height:40px;border-radius:13px;background:#f59e0b18;color:var(--primary);display:grid;place-items:center;font-size:21px;border:1px solid #f59e0b44;flex:none}
+.brand-text{min-width:0}.brand-title{font-size:12px;font-weight:900;letter-spacing:.7px;white-space:nowrap}.brand-sub{font-size:10px;color:var(--muted);margin-top:4px}
+.sidebar.collapsed .brand-text,.sidebar.collapsed .nav-label,.sidebar.collapsed .group-title,.sidebar.collapsed .profile-text{display:none}
+.nav{padding:12px;overflow:auto;flex:1}.group{margin-bottom:22px}.group-title{font-size:9px;color:var(--muted);font-weight:800;letter-spacing:.8px;padding:0 10px 7px;text-transform:uppercase}
+.nav-item{width:100%;display:flex;align-items:center;gap:11px;padding:11px 12px;border-radius:12px;background:transparent;color:var(--text2);font-size:12px;font-weight:700;text-align:right;margin:2px 0}
+.nav-item:hover{background:var(--hover);color:var(--text)}.nav-item.active{background:#f59e0b16;color:var(--primary);box-shadow:inset 3px 0 var(--primary)}.icon{width:19px;text-align:center;flex:none;font-size:16px}
+.profile{padding:12px;border-top:1px solid var(--border);display:flex;align-items:center;gap:10px}.avatar{width:36px;height:36px;border-radius:50%;background:#f59e0b20;color:var(--primary);display:grid;place-items:center;font-weight:900;font-size:11px;flex:none}
+.profile-name{font-size:11px;font-weight:800}.profile-role{font-size:9px;color:var(--muted);margin-top:3px}
+.main{flex:1;min-width:0;display:flex;flex-direction:column;height:100vh}.header{height:68px;background:var(--surface);border-bottom:1px solid var(--border);display:flex;align-items:center;gap:14px;padding:0 20px;flex:none}
+.mobile-menu{display:none;background:var(--hover);color:var(--text);padding:9px;border-radius:10px}
+.searchbar{height:40px;max-width:470px;flex:1;background:var(--bg);border:1px solid var(--border);border-radius:12px;display:flex;align-items:center;padding:0 12px;gap:9px;color:var(--muted);font-size:11px;cursor:pointer}.searchbar kbd{margin-right:auto;background:var(--surface);border:1px solid var(--border);padding:3px 7px;border-radius:6px;font-size:9px}
+.header-actions{display:flex;align-items:center;gap:8px;margin-right:auto}.db-offline{color:var(--red);border-color:#ef444430}.status-chip{font-size:10px;padding:8px 10px;border:1px solid var(--border);border-radius:10px;background:var(--bg);color:var(--text2)}.dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--green);margin-left:6px;box-shadow:0 0 0 4px #10b98118}
+.btn{padding:9px 13px;border-radius:10px;font-size:11px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;gap:7px;transition:.15s}.btn-primary{background:var(--primary);color:#17120a}.btn-primary:hover{background:#fbbf24}.btn-secondary{background:var(--surface);color:var(--text);border:1px solid var(--border)}.btn-secondary:hover{background:var(--hover)}.btn-danger{background:#ef444416;color:var(--red);border:1px solid #ef444430}.btn-blue{background:var(--blue);color:white}.btn-purple{background:var(--purple);color:white}
+.content{flex:1;overflow:auto;padding:22px}.view{display:none;animation:fade .18s ease}.view.active{display:block}@keyframes fade{from{opacity:.2;transform:translateY(3px)}to{opacity:1;transform:none}}
+.page-head{display:flex;justify-content:space-between;align-items:flex-start;gap:15px;margin-bottom:18px}.eyebrow{font-size:10px;color:var(--muted);font-weight:700}.page-title{font-size:24px;font-weight:950;margin:4px 0}.page-desc{font-size:11px;color:var(--text2)}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:18px}.kpi{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:17px;box-shadow:var(--shadow);cursor:pointer}.kpi:hover{transform:translateY(-1px)}.kpi-top{display:flex;justify-content:space-between;color:var(--muted);font-size:10px;font-weight:800}.kpi-icon{font-size:17px}.kpi-value{font-size:25px;font-weight:950;margin:9px 0 6px;font-variant-numeric:tabular-nums}.trend{font-size:9px;color:var(--text2)}.up{color:var(--green)}.warn{color:var(--primary)}.down{color:var(--red)}
+.grid2{display:grid;grid-template-columns:1.4fr 1fr;gap:15px}.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:15px}.panel{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden}.panel-head{padding:15px 17px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;gap:10px}.panel-title{font-size:12px;font-weight:900}.panel-sub{font-size:9px;color:var(--muted);margin-top:4px}.panel-body{padding:16px}.health-row{margin-bottom:15px}.health-line{display:flex;justify-content:space-between;font-size:10px;margin-bottom:6px;color:var(--text2)}.progress{height:7px;background:var(--bg);border:1px solid var(--border);border-radius:99px;overflow:hidden}.bar{height:100%;border-radius:99px}.bg-green{background:var(--green)}.bg-amber{background:var(--primary)}.bg-red{background:var(--red)}.bg-blue{background:var(--blue)}.bg-purple{background:var(--purple)}
+.insight{padding:12px;border:1px solid var(--border);background:var(--surface2);border-radius:12px;margin-bottom:9px}.insight strong{font-size:10px}.insight p{font-size:10px;color:var(--text2);line-height:1.7;margin:6px 0}.insight-actions{display:flex;gap:6px}.mini{font-size:9px;padding:5px 8px;border-radius:7px;background:var(--surface);border:1px solid var(--border);color:var(--text2);font-weight:800}
+.queue{display:flex;flex-direction:column}.queue-row{display:grid;grid-template-columns:8px 1.1fr 1.4fr 1fr .8fr .7fr auto;gap:10px;align-items:center;padding:12px 15px;border-bottom:1px solid var(--border);font-size:10px}.queue-row:last-child{border-bottom:0}.priority{width:7px;height:30px;border-radius:7px}.p-critical{background:var(--red)}.p-high{background:var(--primary)}.p-medium{background:var(--blue)}.p-low{background:var(--green)}.muted{color:var(--muted)}.bold{font-weight:850}.mono{font-variant-numeric:tabular-nums;font-family:ui-monospace,SFMono-Regular,Consolas,monospace}.badge{display:inline-flex;align-items:center;padding:4px 7px;border-radius:7px;font-size:8px;font-weight:900;white-space:nowrap}.badge-green{background:#10b98116;color:var(--green)}.badge-red{background:#ef444416;color:var(--red)}.badge-amber{background:#f59e0b16;color:var(--primary2)}.badge-blue{background:#2563eb16;color:var(--blue)}.badge-purple{background:#8b5cf616;color:var(--purple)}.badge-gray{background:var(--hover);color:var(--text2)}
+.toolbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:13px;background:var(--surface);border:1px solid var(--border);border-radius:14px;margin-bottom:13px}.input,.select,.textarea{background:var(--bg);border:1px solid var(--border);border-radius:10px;color:var(--text);padding:9px 11px;font-size:10px;outline:none}.input:focus,.select:focus,.textarea:focus{border-color:var(--primary)}.search-input{flex:1;min-width:190px}.table-wrap{overflow:auto}.table{width:100%;border-collapse:collapse;min-width:820px}.table th{background:var(--surface2);color:var(--muted);font-size:9px;text-align:right;padding:12px;border-bottom:1px solid var(--border);white-space:nowrap}.table td{padding:12px;border-bottom:1px solid var(--border);font-size:10px;vertical-align:middle}.table tr:hover td{background:var(--hover)}.actions{display:flex;gap:5px;justify-content:flex-start}.action{width:28px;height:28px;border-radius:8px;background:var(--hover);color:var(--text2);display:grid;place-items:center}.action:hover{color:var(--text);border:1px solid var(--border)}
+.pipeline{display:grid;grid-template-columns:repeat(5,minmax(190px,1fr));gap:10px;padding:13px;overflow:auto}.stage{background:var(--bg);border:1px solid var(--border);border-radius:13px;padding:9px;min-height:260px}.stage-head{display:flex;justify-content:space-between;align-items:center;padding:4px 3px 9px;font-size:10px;font-weight:900}.case-card{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:10px;margin-bottom:7px;box-shadow:0 3px 10px rgba(0,0,0,.03);cursor:pointer}.case-card:hover{border-color:#f59e0b66}.case-title{font-size:10px;font-weight:850}.case-meta{font-size:8px;color:var(--muted);margin-top:5px;line-height:1.7}.chart-grid{display:grid;grid-template-columns:1.2fr 1fr;gap:15px}.chart{height:280px;padding:12px 15px;display:flex;align-items:end;gap:10px}.bar-chart{flex:1;height:100%;display:flex;align-items:end;gap:8px;border-bottom:1px solid var(--border);padding:15px 0 0}.chart-col{flex:1;height:100%;display:flex;align-items:end;position:relative}.chart-bar{width:100%;border-radius:6px 6px 0 0;background:var(--blue);min-height:4px}.chart-label{position:absolute;bottom:-19px;right:50%;transform:translateX(50%);font-size:8px;color:var(--muted)}.donut-wrap{height:280px;display:grid;place-items:center;position:relative}.donut{width:170px;height:170px;border-radius:50%;background:conic-gradient(var(--red) 0 20%,var(--primary) 20% 48%,var(--blue) 48% 72%,var(--green) 72% 100%);position:relative}.donut:after{content:"";position:absolute;inset:35px;background:var(--surface);border-radius:50%}.donut-center{position:absolute;z-index:2;text-align:center}.donut-center strong{display:block;font-size:22px}.legend{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:-30px}.legend span{font-size:9px;color:var(--text2)}.legend i{display:inline-block;width:7px;height:7px;border-radius:2px;margin-left:4px}
+.stat-list{display:grid;gap:9px}.stat-item{display:flex;justify-content:space-between;align-items:center;background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:10px}.stat-name{font-size:10px}.stat-value{font-size:11px;font-weight:900}
+.chat{height:650px;display:flex;flex-direction:column}.chat-log{flex:1;overflow:auto;padding:18px}.msg{display:flex;gap:9px;margin-bottom:13px}.msg.user{flex-direction:row-reverse}.msg-avatar{width:31px;height:31px;border-radius:10px;background:#8b5cf616;color:var(--purple);display:grid;place-items:center;font-size:10px;font-weight:900;flex:none}.msg.user .msg-avatar{background:#2563eb16;color:var(--blue)}.bubble{max-width:760px;background:var(--surface2);border:1px solid var(--border);border-radius:13px;padding:11px;font-size:10px;line-height:1.8}.msg.user .bubble{background:#2563eb0d}.chat-input{padding:12px;border-top:1px solid var(--border);display:flex;gap:8px;background:var(--surface2)}
+.cards4{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.metric{padding:13px;background:var(--surface);border:1px solid var(--border);border-radius:12px}.metric .v{font-size:20px;font-weight:950;margin-top:5px}.metric .l{font-size:9px;color:var(--muted)}
+.modal-backdrop,.drawer-backdrop{position:fixed;inset:0;background:#08101f66;z-index:80;display:none}.modal-backdrop.open,.drawer-backdrop.open{display:block}.modal{position:fixed;z-index:90;top:50%;left:50%;transform:translate(-50%,-50%);width:min(650px,calc(100vw - 30px));max-height:88vh;overflow:auto;background:var(--surface);border:1px solid var(--border);border-radius:18px;box-shadow:0 25px 80px rgba(0,0,0,.22);display:none}.modal.open{display:block}.modal-head{padding:16px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between}.modal-title{font-size:13px;font-weight:950}.modal-body{padding:16px}.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.field{display:flex;flex-direction:column;gap:5px}.field.full{grid-column:1/-1}.field label{font-size:9px;color:var(--text2);font-weight:800}.textarea{min-height:100px;resize:vertical}.modal-foot{padding:13px 16px;border-top:1px solid var(--border);display:flex;justify-content:flex-start;gap:7px}.drawer{position:fixed;top:0;bottom:0;right:0;width:min(560px,94vw);background:var(--surface);z-index:95;border-left:1px solid var(--border);box-shadow:-15px 0 50px rgba(0,0,0,.18);transform:translateX(110%);transition:.25s;display:flex;flex-direction:column}.drawer.open{transform:none}.drawer-head{padding:16px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between}.drawer-body{overflow:auto;padding:16px;flex:1}.timeline{border-right:2px solid var(--border);padding-right:15px}.event{position:relative;margin-bottom:18px}.event:before{content:"";position:absolute;right:-21px;top:3px;width:8px;height:8px;background:var(--primary);border-radius:50%;border:3px solid var(--surface)}.event-title{font-size:10px;font-weight:900}.event-meta{font-size:8px;color:var(--muted);margin-top:3px}.empty{text-align:center;padding:45px;color:var(--muted);font-size:11px}.toast{position:fixed;left:22px;bottom:22px;z-index:120;background:var(--text);color:var(--surface);padding:11px 14px;border-radius:11px;font-size:10px;box-shadow:var(--shadow);transform:translateY(120px);transition:.25s}.toast.show{transform:none}.command{position:fixed;z-index:100;top:90px;left:50%;transform:translateX(-50%);width:min(650px,calc(100vw - 30px));background:var(--surface);border:1px solid var(--border);border-radius:16px;box-shadow:0 25px 70px rgba(0,0,0,.2);display:none}.command.open{display:block}.command-search{padding:12px;border-bottom:1px solid var(--border)}.command-list{max-height:420px;overflow:auto;padding:7px}.command-item{padding:11px;border-radius:10px;font-size:10px;display:flex;justify-content:space-between}.command-item:hover{background:var(--hover)}.overlay-mobile{display:none}
+@media(max-width:1100px){.kpis{grid-template-columns:repeat(2,1fr)}.grid2,.chart-grid{grid-template-columns:1fr}.grid3{grid-template-columns:1fr}.cards4{grid-template-columns:repeat(2,1fr)}.sidebar{width:230px}}
+@media(max-width:760px){.sidebar{position:fixed;top:0;bottom:0;right:0;transform:translateX(105%);box-shadow:-15px 0 40px rgba(0,0,0,.2)}.sidebar.mobile-open{transform:none}.mobile-menu{display:block}.overlay-mobile.open{display:block;position:fixed;inset:0;background:#08101f55;z-index:35}.header{padding:0 12px}.status-chip{display:none}.header-actions .btn-primary{display:none}.content{padding:14px}.page-title{font-size:20px}.kpis{grid-template-columns:1fr 1fr}.queue-row{grid-template-columns:7px 1fr auto}.queue-row>*:nth-child(3),.queue-row>*:nth-child(4),.queue-row>*:nth-child(5){display:none}.form-grid{grid-template-columns:1fr}.cards4{grid-template-columns:1fr 1fr}.pipeline{grid-template-columns:repeat(5,220px)}}
+@media(max-width:480px){.kpis,.cards4{grid-template-columns:1fr}.searchbar{max-width:none}.header-actions{gap:4px}.page-head{flex-direction:column}.btn{font-size:10px}.chat{height:calc(100vh - 180px)}}
+</style>
+</head>
+<body>
+<div class="overlay-mobile" id="mobileOverlay" onclick="toggleMobileNav(false)"></div>
+<div class="app">
+<aside class="sidebar" id="sidebar">
+  <div class="brand">
+    <div class="logo">≈</div>
+    <div class="brand-text"><div class="brand-title">WAVES KNOWLEDGE HUB</div><div class="brand-sub">V22 • Enterprise Operations</div></div>
+    <button class="action" onclick="toggleSidebar()" title="طي القائمة">☰</button>
+  </div>
+  <nav class="nav">
+    <div class="group"><div class="group-title">Operations</div>
+      <button class="nav-item active" data-view="overview"><span class="icon">⌂</span><span class="nav-label">مركز العمليات</span></button>
+      <button class="nav-item" data-view="inbox"><span class="icon">⚡</span><span class="nav-label">Operations Inbox</span></button>
+      <button class="nav-item" data-view="b2b"><span class="icon">▣</span><span class="nav-label">B2B CRM</span></button>
+      <button class="nav-item" data-view="disputes"><span class="icon">⚖</span><span class="nav-label">النزاعات والتصعيد</span></button>
+    </div>
+    <div class="group"><div class="group-title">Intelligence</div>
+      <button class="nav-item" data-view="knowledge"><span class="icon">▤</span><span class="nav-label">قواعد المعرفة</span></button>
+      <button class="nav-item" data-view="yachts"><span class="icon">⛵</span><span class="nav-label">Yacht Intelligence</span></button>
+      <button class="nav-item" data-view="partners"><span class="icon">♙</span><span class="nav-label">Partner Intelligence</span></button>
+      <button class="nav-item" data-view="analytics"><span class="icon">◫</span><span class="nav-label">Business Intelligence</span></button>
+      <button class="nav-item" data-view="copilot"><span class="icon">✦</span><span class="nav-label">AI Operations Copilot</span></button>
+    </div>
+    <div class="group"><div class="group-title">Finance</div>
+      <button class="nav-item" data-view="refunds"><span class="icon">◈</span><span class="nav-label">Finance & Refunds</span></button>
+    </div>
+    <div class="group"><div class="group-title">System</div>
+      <button class="nav-item" data-view="notifications"><span class="icon">♢</span><span class="nav-label">التنبيهات</span></button>
+      <button class="nav-item" data-view="audit"><span class="icon">◷</span><span class="nav-label">Audit Log</span></button>
+      <button class="nav-item" data-view="admin"><span class="icon">⚙</span><span class="nav-label">Administration</span></button>
+    </div>
+  </nav>
+  <div class="profile"><div class="avatar">MN</div><div class="profile-text"><div class="profile-name">Mohamed Niazy</div><div class="profile-role">Admin Operations • Demo</div></div><button class="action" onclick="toggleTheme()" title="المظهر">☼</button></div>
+</aside>
+
+<main class="main">
+<header class="header">
+  <button class="mobile-menu" onclick="toggleMobileNav(true)">☰</button>
+  <div class="searchbar" onclick="openCommand()"><span>⌕</span><span>ابحث في المعرفة، B2B، النزاعات، الشركاء...</span><kbd>Ctrl K</kbd></div>
+  <div class="header-actions"><div class="status-chip" data-db-status>Connecting...</div>
+    <div class="status-chip"><span class="dot"></span>SLA <b id="headerSla">--</b></div>
+    <button class="action" onclick="showView('notifications')" title="التنبيهات">♢<span id="notifDot" style="color:var(--red);font-size:9px">●</span></button>
+    <button class="btn btn-primary" onclick="openModal('article')">＋ مقال جديد</button>
+  </div>
+</header>
+
+<div class="content">
+<!-- OVERVIEW -->
+<section class="view active" id="view-overview">
+  <div class="page-head"><div><div class="eyebrow">FRIDAY • AUGUST 28, 2026</div><h1 class="page-title">مركز العمليات</h1><div class="page-desc">رؤية تشغيلية موحدة للحالات، الحجوزات، الشركاء، المخاطر والموارد المالية.</div></div><div><button class="btn btn-secondary" onclick="showView('analytics')">التقارير التفصيلية ↗</button></div></div>
+  <div class="kpis" id="overviewKpis"></div>
+  <div class="grid2">
+    <div class="panel"><div class="panel-head"><div><div class="panel-title">صحة العمليات</div><div class="panel-sub">مؤشرات ديناميكية من بيانات النظام التجريبية</div></div><span class="badge badge-green">LIVE DEMO</span></div><div class="panel-body" id="healthPanel"></div></div>
+    <div class="panel"><div class="panel-head"><div><div class="panel-title">AI Operational Insights</div><div class="panel-sub">رؤى مبنية على الحالة الحالية للبيانات</div></div><span>✦</span></div><div class="panel-body" id="insights"></div></div>
+  </div>
+  <div class="panel" style="margin-top:15px"><div class="panel-head"><div><div class="panel-title">Live Operations Queue</div><div class="panel-sub">أولوية الحالات التي تحتاج إجراء</div></div><button class="btn btn-secondary" onclick="showView('inbox')">فتح الـ Inbox</button></div><div class="queue" id="queue"></div></div>
+</section>
+
+<!-- INBOX -->
+<section class="view" id="view-inbox">
+  <div class="page-head"><div><div class="eyebrow">OPERATIONS</div><h1 class="page-title">Operations Inbox</h1><div class="page-desc">مركز العمل اليومي لجميع الحالات التشغيلية.</div></div><button class="btn btn-primary" onclick="openModal('b2b')">＋ حالة B2B</button></div>
+  <div class="toolbar"><input id="inboxSearch" class="input search-input" placeholder="ابحث برقم الحالة، العميل، الشريك، اليخت..." oninput="renderInbox()"><select id="inboxStatus" class="select" onchange="renderInbox()"><option value="">كل الحالات</option><option>SLA Risk</option><option>Waiting Partner</option><option>Payment Pending</option><option>Escalated</option><option>Confirmed</option></select><select id="inboxPriority" class="select" onchange="renderInbox()"><option value="">كل الأولويات</option><option>Critical</option><option>High</option><option>Medium</option><option>Low</option></select><button class="btn btn-secondary" onclick="clearFilters('inbox')">مسح</button></div>
+  <div class="panel"><div class="table-wrap"><table class="table"><thead><tr><th>الأولوية</th><th>الحالة</th><th>العميل / الشريك</th><th>اليخت</th><th>SLA</th><th>المسؤول</th><th>الإجراء</th></tr></thead><tbody id="inboxTable"></tbody></table></div></div>
+</section>
+
+<!-- KNOWLEDGE -->
+<section class="view" id="view-knowledge">
+  <div class="page-head"><div><div class="eyebrow">INTELLIGENCE</div><h1 class="page-title">قواعد المعرفة</h1><div class="page-desc">مقالات تشغيلية قابلة للبحث والمراجعة والنشر.</div></div><button class="btn btn-primary" onclick="openModal('article')">＋ مقال جديد</button></div>
+  <div class="toolbar"><input id="kbSearch" class="input search-input" placeholder="بحث في المقالات..." oninput="renderKnowledge()"><select id="kbCat" class="select" onchange="renderKnowledge()"><option value="">كل التصنيفات</option><option>Operations</option><option>B2B</option><option>Finance</option><option>Compliance</option></select><select id="kbStatus" class="select" onchange="renderKnowledge()"><option value="">كل الحالات</option><option>Published</option><option>Review</option><option>Draft</option><option>Archived</option></select></div>
+  <div class="panel"><div class="table-wrap"><table class="table"><thead><tr><th>العنوان</th><th>التصنيف</th><th>الحالة</th><th>الاستخدام</th><th>المسؤول</th><th>التحديث</th><th></th></tr></thead><tbody id="kbTable"></tbody></table></div></div>
+</section>
+
+<!-- B2B -->
+<section class="view" id="view-b2b">
+  <div class="page-head"><div><div class="eyebrow">OPERATIONS / CRM</div><h1 class="page-title">B2B Operations CRM</h1><div class="page-desc">إدارة دورة الحجز المؤسسي من الطلب حتى الإغلاق.</div></div><button class="btn btn-blue" onclick="openModal('b2b')">＋ حالة B2B جديدة</button></div>
+  <div class="cards4" id="b2bMetrics" style="margin-bottom:13px"></div>
+  <div class="toolbar"><input id="b2bSearch" class="input search-input" placeholder="بحث في الحالات..." oninput="renderB2B()"><select id="b2bStage" class="select" onchange="renderB2B()"><option value="">كل المراحل</option><option>New Request</option><option>Quote Sent</option><option>Waiting Confirmation</option><option>Confirmed</option><option>Payment Pending</option><option>Ready for Operation</option><option>In Operation</option><option>Completed</option><option>Post Operation</option></select><button class="btn btn-secondary" id="b2bTableBtn" onclick="setB2BMode('table')">جدول</button><button class="btn btn-secondary" id="b2bPipeBtn" onclick="setB2BMode('pipeline')">Pipeline</button></div>
+  <div class="panel" id="b2bContainer"></div>
+</section>
+
+<!-- DISPUTES -->
+<section class="view" id="view-disputes">
+  <div class="page-head"><div><div class="eyebrow">CASE MANAGEMENT</div><h1 class="page-title">النزاعات والتصعيد</h1><div class="page-desc">إدارة الشكاوى، الأثر المالي، السبب الجذري والإجراءات الوقائية.</div></div><button class="btn btn-danger" onclick="openModal('dispute')">＋ نزاع جديد</button></div>
+  <div class="cards4" id="dispMetrics" style="margin-bottom:13px"></div>
+  <div class="toolbar"><input id="dispSearch" class="input search-input" placeholder="ابحث في النزاعات..." oninput="renderDisputes()"><select id="dispSeverity" class="select" onchange="renderDisputes()"><option value="">كل الخطورة</option><option>Critical</option><option>High</option><option>Medium</option><option>Low</option></select><select id="dispStatus" class="select" onchange="renderDisputes()"><option value="">كل الحالات</option><option>New</option><option>Under Investigation</option><option>Waiting Customer</option><option>Waiting Partner</option><option>Escalated</option><option>Resolved</option><option>Closed</option></select></div>
+  <div class="panel"><div class="table-wrap"><table class="table"><thead><tr><th>ID</th><th>العميل</th><th>الفئة</th><th>الخطورة</th><th>الحالة</th><th>الأثر المالي</th><th>السبب الجذري</th><th></th></tr></thead><tbody id="dispTable"></tbody></table></div></div>
+</section>
+
+<!-- YACHTS -->
+<section class="view" id="view-yachts">
+  <div class="page-head"><div><div class="eyebrow">INTELLIGENCE</div><h1 class="page-title">Yacht Intelligence</h1><div class="page-desc">أداء اليخوت، الاستخدام، الإيرادات والمشكلات التشغيلية.</div></div></div>
+  <div class="toolbar"><input id="yachtSearch" class="input search-input" placeholder="بحث عن يخت..." oninput="renderYachts()"><select id="yachtHealth" class="select" onchange="renderYachts()"><option value="">كل الحالات</option><option>Healthy</option><option>Attention</option><option>At Risk</option></select></div>
+  <div class="grid3" id="yachtGrid"></div>
+</section>
+
+<!-- PARTNERS -->
+<section class="view" id="view-partners">
+  <div class="page-head"><div><div class="eyebrow">INTELLIGENCE</div><h1 class="page-title">Partner Intelligence</h1><div class="page-desc">قياس أداء وصحة الشركاء المؤسسيين.</div></div></div>
+  <div class="grid3" id="partnerGrid"></div>
+</section>
+
+<!-- REFUNDS -->
+<section class="view" id="view-refunds">
+  <div class="page-head"><div><div class="eyebrow">FINANCE</div><h1 class="page-title">Finance & Refunds</h1><div class="page-desc">متابعة الاستردادات والأثر المالي والتأخير.</div></div><button class="btn btn-primary" onclick="openModal('refund')">＋ Refund</button></div>
+  <div class="cards4" id="refundMetrics" style="margin-bottom:13px"></div>
+  <div class="toolbar"><input id="refundSearch" class="input search-input" placeholder="بحث في الاستردادات..." oninput="renderRefunds()"><select id="refundStatus" class="select" onchange="renderRefunds()"><option value="">كل الحالات</option><option>Requested</option><option>Under Review</option><option>Approved</option><option>Processing</option><option>Completed</option><option>Rejected</option></select></div>
+  <div class="panel"><div class="table-wrap"><table class="table"><thead><tr><th>ID</th><th>Booking</th><th>العميل</th><th>السبب</th><th>المبلغ</th><th>الحالة</th><th>العمر</th><th></th></tr></thead><tbody id="refundTable"></tbody></table></div></div>
+</section>
+
+<!-- ANALYTICS -->
+<section class="view" id="view-analytics">
+  <div class="page-head"><div><div class="eyebrow">BUSINESS INTELLIGENCE</div><h1 class="page-title">Business Intelligence</h1><div class="page-desc">تحليلات العمليات، B2B، النزاعات، المالية والمعرفة.</div></div><div style="display:flex;gap:7px"><select id="analyticsRange" class="select" onchange="renderAnalytics()"><option>آخر 30 يوماً</option><option>آخر 7 أيام</option><option>آخر 90 يوماً</option><option>آخر 12 شهراً</option></select><button class="btn btn-secondary" onclick="exportCSV()">Export CSV</button></div></div>
+  <div class="kpis" id="analyticsKpis"></div>
+  <div class="chart-grid"><div class="panel"><div class="panel-head"><div class="panel-title">SLA Performance</div></div><div class="chart"><div class="bar-chart" id="slaBars"></div></div></div><div class="panel"><div class="panel-head"><div class="panel-title">توزيع النزاعات</div></div><div class="donut-wrap"><div class="donut"></div><div class="donut-center"><strong id="donutTotal">0</strong><span class="muted" style="font-size:9px">Disputes</span></div></div><div class="legend"><span><i style="background:var(--red)"></i>Refund</span><span><i style="background:var(--primary)"></i>Cancellation</span><span><i style="background:var(--blue)"></i>Payment</span><span><i style="background:var(--green)"></i>Other</span></div></div></div>
+  <div class="grid3" style="margin-top:15px"><div class="panel"><div class="panel-head"><div class="panel-title">Partner Performance</div></div><div class="panel-body" id="partnerStats"></div></div><div class="panel"><div class="panel-head"><div class="panel-title">Yacht Utilization</div></div><div class="panel-body" id="yachtStats"></div></div><div class="panel"><div class="panel-head"><div class="panel-title">Knowledge Health</div></div><div class="panel-body" id="kbStats"></div></div></div>
+</section>
+
+<!-- COPILOT -->
+<section class="view" id="view-copilot">
+  <div class="page-head"><div><div class="eyebrow">AI OPERATIONS</div><h1 class="page-title">AI Operations Copilot</h1><div class="page-desc">مساعد محلي تجريبي يحلل بيانات V22 ويقترح إجراءات. لا توجد API خارجية.</div></div></div>
+  <div class="panel chat"><div class="chat-log" id="chatLog"><div class="msg"><div class="msg-avatar">AI</div><div class="bubble"><b>أهلاً بك في Waves V22.</b><br>أستطيع تحليل الحالات الحرجة، SLA، النزاعات، refunds، الشركاء واليخوت من بيانات النظام التجريبية.<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:9px"><button class="mini" onclick="askCopilot('ما هي الحالات الحرجة؟')">الحالات الحرجة</button><button class="mini" onclick="askCopilot('ما أكثر أسباب النزاعات؟')">أسباب النزاعات</button><button class="mini" onclick="askCopilot('ما إجمالي refunds المعلقة؟')">Refunds</button><button class="mini" onclick="askCopilot('أي شريك لديه أعلى إلغاء؟')">الشركاء</button></div></div></div></div><div class="chat-input"><input id="copilotInput" class="input search-input" placeholder="اسأل عن العمليات..." onkeydown="if(event.key==='Enter')sendCopilot()"><button class="btn btn-purple" onclick="sendCopilot()">إرسال ✦</button></div></div>
+</section>
+
+<!-- NOTIFICATIONS -->
+<section class="view" id="view-notifications">
+  <div class="page-head"><div><div class="eyebrow">SYSTEM</div><h1 class="page-title">التنبيهات</h1><div class="page-desc">SLA، refunds، النزاعات، الشركاء والمراجعات.</div></div><button class="btn btn-secondary" onclick="markAllRead()">تحديد الكل كمقروء</button></div>
+  <div class="panel"><div id="notificationList"></div></div>
+</section>
+
+<!-- AUDIT -->
+<section class="view" id="view-audit">
+  <div class="page-head"><div><div class="eyebrow">SYSTEM / GOVERNANCE</div><h1 class="page-title">Audit Log</h1><div class="page-desc">سجل التغييرات والإجراءات داخل النظام.</div></div></div>
+  <div class="toolbar"><input id="auditSearch" class="input search-input" placeholder="بحث في السجل..." oninput="renderAudit()"><select id="auditModule" class="select" onchange="renderAudit()"><option value="">كل الأقسام</option><option>Knowledge</option><option>B2B</option><option>Disputes</option><option>Refunds</option><option>System</option></select></div>
+  <div class="panel"><div class="table-wrap"><table class="table"><thead><tr><th>المستخدم</th><th>الإجراء</th><th>القسم</th><th>العنصر</th><th>التفاصيل</th><th>التاريخ</th></tr></thead><tbody id="auditTable"></tbody></table></div></div>
+</section>
+
+<!-- ADMIN -->
+<section class="view" id="view-admin">
+  <div class="page-head"><div><div class="eyebrow">SYSTEM</div><h1 class="page-title">Administration</h1><div class="page-desc">إدارة البيانات التجريبية والإعدادات.</div></div></div>
+  <div class="grid3">
+    <div class="panel"><div class="panel-head"><div class="panel-title">Data Management</div></div><div class="panel-body"><div class="stat-list" id="dataStats"></div><div style="display:flex;gap:7px;margin-top:12px"><button class="btn btn-secondary" onclick="exportCSV()">Export CSV</button><button class="btn btn-danger" onclick="resetDemo()">Reset Demo</button></div></div></div>
+    <div class="panel"><div class="panel-head"><div class="panel-title">Appearance</div></div><div class="panel-body"><button class="btn btn-secondary" onclick="toggleTheme()">تبديل Light / Dark</button></div></div>
+    <div class="panel"><div class="panel-head"><div class="panel-title">Demo Configuration</div></div><div class="panel-body"><div class="stat-list"><div class="stat-item"><span class="stat-name">Mode</span><b class="badge badge-amber">DEMO</b></div><div class="stat-item"><span class="stat-name">SLA threshold</span><b class="stat-value">2 hours</b></div><div class="stat-item"><span class="stat-name">Persistence</span><b class="badge badge-green">localStorage</b></div></div></div></div>
+  </div>
+</section>
+</div>
+</main>
+</div>
+
+<div class="modal-backdrop" id="modalBackdrop" onclick="closeModal()"></div>
+<div class="modal" id="modal">
+  <div class="modal-head"><div class="modal-title" id="modalTitle">إنشاء سجل</div><button class="action" onclick="closeModal()">×</button></div>
+  <div class="modal-body" id="modalBody"></div>
+  <div class="modal-foot"><button class="btn btn-primary" onclick="submitModal()">حفظ</button><button class="btn btn-secondary" onclick="closeModal()">إلغاء</button></div>
+</div>
+
+<div class="drawer-backdrop" id="drawerBackdrop" onclick="closeDrawer()"></div>
+<aside class="drawer" id="drawer"><div class="drawer-head"><div><div class="modal-title" id="drawerTitle">Case Detail</div><div class="panel-sub" id="drawerSub"></div></div><button class="action" onclick="closeDrawer()">×</button></div><div class="drawer-body" id="drawerBody"></div></aside>
+
+<div class="command" id="command"><div class="command-search"><input id="commandInput" class="input" style="width:100%" placeholder="ابحث أو اكتب أمرًا..." oninput="renderCommands()"></div><div class="command-list" id="commandList"></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+
+/* =========================
+   V22 STATE + MOCK DATABASE
+========================= */
+const STORAGE="waves_kh_v22_state";
+const stages=["New Request","Quote Sent","Waiting Confirmation","Confirmed","Payment Pending","Ready for Operation","In Operation","Completed","Post Operation"];
+const state={
+  articles:[], b2bCases:[], disputes:[], refunds:[], partners:[], yachts:[],
+  notifications:[], auditLogs:[], tasks:[], theme:"light"
+};
+const names=["Alaa","Mostafa","Yasmine","Mohamed","Sara","Omar"];
+const partnersSeed=["Blue Horizon Travel","Ocean Gate B2B","Nile Luxury Tours","Elite Concierge","Pearl Hospitality","Cairo Executive","SeaLine Partners","Royal Voyages"];
+const yachtsSeed=["Aquarium 2","Shuykhah","Pearl 7","Blue Wave","Al Dana","Nouran","Sea Star","Marina One","Ocean Pearl","Royal Sea"];
+const cats=["operations","b2b","finance","compliance"];
+const disputeCats=["Refund","Cancellation","Payment","Yacht Issue","Customer Complaint","Partner Issue","Operational Failure","SLA Breach"];
+const refundReasons=["Customer cancellation","Partner issue","Yacht unavailable","Payment correction","Operational delay"];
+
+function seed(){
+  state.articles=Array.from({length:30},(_,i)=>({
+    id:`KB-${String(i+1).padStart(3,"0")}`,
+    title:["إجراءات تأكيد حجز B2B","سياسة التعامل مع تأخر الشريك","خطوات معالجة Refund","إدارة خرق SLA","تحديث بيانات العميل","التعامل مع إلغاء الحجز","إجراءات تشغيل اليخت","تصعيد شكوى عميل"][i%8]+` — دليل ${i+1}`,
+    category:cats[i%4],status:["Published","Published","Review","Draft","Published"][i%5],
+    usage:30+(i*17)%240,owner:names[i%names.length],updated:`2026-08-${String(28-(i%18)).padStart(2,"0")}`,version:1+i%4,
+    tags:["B2B","SLA","Operations"].slice(0,1+(i%3)).join(", ")
+  }));
+  state.partners=partnersSeed.map((name,i)=>({id:`PAR-${String(i+1).padStart(3,"0")}`,name,bookings:18+i*7,revenue:4200+i*1850,cancelRate:4+(i*2)%15,refundRate:2+(i%7),sla:88+(i*3)%11,response:18+(i*7)%50,health:92-(i*7)%28,status:i>5?"At Risk":i>3?"Attention":"Healthy"}));
+  state.yachts=yachtsSeed.map((name,i)=>({id:`YAC-${String(i+1).padStart(3,"0")}`,name,capacity:10+(i%5)*4,bookings:12+i*3,revenue:5600+i*1300,utilization:55+(i*7)%42,complaints:i%5,cancellations:2+(i%6),health:i>7?"At Risk":i>5?"Attention":"Healthy"}));
+  state.b2bCases=Array.from({length:25},(_,i)=>({
+    id:`B2B-${String(i+1).padStart(3,"0")}`,booking:`BK-${88000+i}`,partner:partnersSeed[i%partnersSeed.length],
+    customer:["Ahmed Ali","Mariam Hassan","Khaled Samir","Noor Travel","Hassan Group"][i%5],yacht:yachtsSeed[i%yachtsSeed.length],
+    date:`2026-08-${String(28-(i%20)).padStart(2,"0")}`,time:["17:00","18:00","19:00","20:00"][i%4],
+    guests:8+(i%12),price:450+(i*125)%1700,payment:["Paid","Pending","Paid","Paid"][i%4],
+    assigned:names[i%names.length],priority:["Critical","High","Medium","Low"][i%4],
+    status:stages[i%stages.length],slaHours:[1.1,2.4,5.2,11.8,20][i%5],created:`2026-08-${String(28-(i%15)).padStart(2,"0")}T${String(9+(i%10)).padStart(2,"0")}:20:00`,
+    notes:"Demo operational record",activities:3+(i%6)
+  }));
+  state.disputes=Array.from({length:20},(_,i)=>({
+    id:`DSP-${String(i+1).padStart(3,"0")}`,booking:`BK-${88000+(i%25)}`,customer:["Ahmed Ali","Mariam Hassan","Khaled Samir","Noor Travel"][i%4],
+    partner:partnersSeed[i%partnersSeed.length],yacht:yachtsSeed[i%yachtsSeed.length],category:disputeCats[i%disputeCats.length],
+    severity:["Critical","High","Medium","Low"][i%4],status:["New","Under Investigation","Waiting Customer","Waiting Partner","Escalated","Resolved","Closed"][i%7],
+    impact:250+(i*175)%2400,rootCause:["Communication gap","Refund delay","Wrong booking data","Yacht availability","Payment mismatch"][i%5],
+    owner:names[i%names.length],created:`2026-08-${String(28-(i%21)).padStart(2,"0")}`
+  }));
+  state.refunds=Array.from({length:20},(_,i)=>({
+    id:`REF-${String(i+1).padStart(3,"0")}`,booking:`BK-${88000+(i%25)}`,customer:["Ahmed Ali","Mariam Hassan","Khaled Samir","Noor Travel"][i%4],
+    reason:refundReasons[i%refundReasons.length],amount:180+(i*135)%1800,status:["Requested","Under Review","Approved","Processing","Completed","Rejected"][i%6],
+    age:i%10,partner:partnersSeed[i%partnersSeed.length]
+  }));
+  state.notifications=[
+    {id:"N-001",type:"SLA Breach",text:"حالتان B2B تحتاجان تدخلًا قبل خرق SLA.",time:"منذ 12 دقيقة",read:false},
+    {id:"N-002",type:"Refund Overdue",text:"يوجد 4 refunds تجاوزت 7 أيام.",time:"منذ 38 دقيقة",read:false},
+    {id:"N-003",type:"Partner",text:"Partner Health Score انخفض لأحد الشركاء.",time:"منذ ساعة",read:false},
+    {id:"N-004",type:"Knowledge",text:"3 مقالات تحتاج مراجعة هذا الأسبوع.",time:"منذ ساعتين",read:true}
+  ];
+  state.auditLogs=Array.from({length:50},(_,i)=>({user:names[i%names.length],action:["Created","Updated","Assigned","Escalated","Resolved"][i%5],module:["B2B","Knowledge","Disputes","Refunds","System"][i%5],entity:["B2B-001","KB-004","DSP-003","REF-007","System"][i%5],detail:"Demo audit event",time:`2026-08-${String(28-(i%20)).padStart(2,"0")} ${String(9+(i%10)).padStart(2,"0")}:4${i%6}`}));
+  state.tasks=Array.from({length:25},(_,i)=>({id:`TSK-${i+1}`,title:["متابعة الشريك","مراجعة refund","تأكيد بيانات الحجز","مراجعة مقال KB"][i%4],assigned:names[i%names.length],status:i%4===0?"Completed":"Open"}));
+  save();
+}
+async function save(){
+ try{
+  const res=await fetch('/api/state',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(state)});
+  if(!res.ok) throw new Error('Database save failed');
+  window.__dbConnected=true; updateDbStatus();
+ }catch(e){
+  console.warn('API unavailable, using local fallback:',e);
+  try{localStorage.setItem(STORAGE,JSON.stringify(state));}catch(_){}
+  window.__dbConnected=false; updateDbStatus();
+ }
+}
+async function load(){
+ try{
+  const res=await fetch('/api/state');
+  if(!res.ok) throw new Error('Database unavailable');
+  const data=await res.json();
+  if(data && data.hasData){ Object.assign(state,data.state); window.__dbConnected=true; }
+  else { seed(); window.__dbConnected=true; await save(); }
+ }catch(e){
+  console.warn('API unavailable, loading local fallback:',e);
+  try{const x=JSON.parse(localStorage.getItem(STORAGE));if(x&&x.b2bCases)Object.assign(state,x);else seed()}catch(_){seed()}
+  window.__dbConnected=false;
+ }
+ updateDbStatus();
+ renderOverview();renderAdmin();
+}
+function updateDbStatus(){
+ const els=document.querySelectorAll('[data-db-status]');
+ els.forEach(el=>{el.textContent=window.__dbConnected?'PostgreSQL Connected':'Local Fallback';el.className='status-chip '+(window.__dbConnected?'':'db-offline')});
+}
+
+function resetDemo(){if(confirm("إعادة بيانات Demo إلى الحالة الأصلية؟")){localStorage.removeItem(STORAGE);location.reload()}}
+function money(n){return `${Number(n||0).toLocaleString()} KWD`}
+function esc(s){return String(s??"").replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[m]))}
+function badge(status){
+  const map={Healthy:"green",Published:"green",Completed:"green",Confirmed:"green",Resolved:"green",Closed:"gray",Critical:"red",Escalated:"red","SLA Risk":"red","At Risk":"red",High:"amber","Payment Pending":"amber","Pending":"amber",Review:"purple",Draft:"gray","Waiting Partner":"blue","Under Investigation":"blue",Processing:"blue","In Operation":"blue"};
+  return `<span class="badge badge-${map[status]||"gray"}">${esc(status)}</span>`
+}
+function log(action,module,entity,detail){state.auditLogs.unshift({user:"Mohamed Niazy",action,module,entity,detail,time:new Date().toLocaleString("en-GB")});state.auditLogs=state.auditLogs.slice(0,150);save();renderAudit()}
+function toast(t){const x=document.getElementById("toast");x.textContent=t;x.classList.add("show");setTimeout(()=>x.classList.remove("show"),2200)}
+function statusSla(c){if(c.slaHours<=2)return "SLA Risk";if(c.slaHours<=5)return "Warning";return "Healthy"}
+
+/* =========================
+   NAVIGATION
+========================= */
+document.querySelectorAll(".nav-item").forEach(b=>b.addEventListener("click",()=>showView(b.dataset.view)));
+function showView(view){
+  document.querySelectorAll(".view").forEach(v=>v.classList.remove("active"));
+  document.getElementById("view-"+view)?.classList.add("active");
+  document.querySelectorAll(".nav-item").forEach(b=>b.classList.toggle("active",b.dataset.view===view));
+  toggleMobileNav(false);
+  renderAll(view);
+}
+function renderAll(view){
+  if(view==="overview")renderOverview();
+  if(view==="inbox")renderInbox();
+  if(view==="knowledge")renderKnowledge();
+  if(view==="b2b")renderB2B();
+  if(view==="disputes")renderDisputes();
+  if(view==="yachts")renderYachts();
+  if(view==="partners")renderPartners();
+  if(view==="refunds")renderRefunds();
+  if(view==="analytics")renderAnalytics();
+  if(view==="notifications")renderNotifications();
+  if(view==="audit")renderAudit();
+  if(view==="admin")renderAdmin();
+}
+function toggleSidebar(){document.getElementById("sidebar").classList.toggle("collapsed")}
+function toggleMobileNav(open){document.getElementById("sidebar").classList.toggle("mobile-open",open);document.getElementById("mobileOverlay").classList.toggle("open",open)}
+function toggleTheme(){state.theme=state.theme==="dark"?"light":"dark";document.documentElement.dataset.theme=state.theme;save();toast(state.theme==="dark"?"تم تفعيل الوضع الداكن":"تم تفعيل الوضع الفاتح")}
+document.addEventListener("keydown",e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="k"){e.preventDefault();openCommand()}if(e.key==="Escape"){closeModal();closeDrawer();closeCommand()}});
+
+/* =========================
+   OVERVIEW
+========================= */
+function metrics(){
+ const open=state.b2bCases.filter(c=>!["Completed","Post Operation"].includes(c.status)).length;
+ const risk=state.b2bCases.filter(c=>statusSla(c)==="SLA Risk").length;
+ const disputes=state.disputes.filter(d=>!["Resolved","Closed"].includes(d.status)).length;
+ const refunds=state.refunds.filter(r=>!["Completed","Rejected"].includes(r.status)).length;
+ const revenue=state.b2bCases.reduce((a,c)=>a+c.price,0);
+ const pendingAmount=state.refunds.filter(r=>!["Completed","Rejected"].includes(r.status)).reduce((a,r)=>a+r.amount,0);
+ const compliant=state.b2bCases.filter(c=>statusSla(c)!=="SLA Risk").length;
+ return {open,risk,disputes,refunds,revenue,pendingAmount,compliance:state.b2bCases.length?Math.round(compliant/state.b2bCases.length*100):0}
+}
+function renderOverview(){
+ const m=metrics();document.getElementById("headerSla").textContent=m.compliance+"%";
+ document.getElementById("overviewKpis").innerHTML=[
+  ["Active Operations",m.open,"⚡","up","عرض Inbox","inbox"],["SLA At Risk",m.risk,"◷","down","عرض المخاطر","inbox"],
+  ["Open Disputes",m.disputes,"⚖","down","النزاعات","disputes"],["Pending Refunds",m.refunds,"◈","warn","المالية","refunds"],
+  ["Revenue at Risk",money(m.pendingAmount),"◆","warn","Refund exposure","refunds"],["Today's B2B",state.b2bCases.filter(c=>c.date==="2026-08-28").length,"▣","up","الحجوزات","b2b"],
+  ["SLA Compliance",m.compliance+"%","✓","up","Healthy target 95%","analytics"],["Knowledge Articles",state.articles.length,"▤","up","Knowledge Base","knowledge"]
+ ].map(k=>`<div class="kpi" onclick="showView('${k[5]}')"><div class="kpi-top"><span>${k[0]}</span><span class="kpi-icon">${k[2]}</span></div><div class="kpi-value">${k[1]}</div><div class="trend ${k[3]}">${k[4]}</div></div>`).join("");
+ document.getElementById("healthPanel").innerHTML=[
+  ["SLA Health",m.compliance,"bg-green"],["Operational Load",Math.min(96,Math.round(m.open/35*100)),"bg-amber"],["Escalation Risk",Math.min(100,m.disputes*4),"bg-red"],["Knowledge Coverage",Math.min(100,Math.round(state.articles.filter(a=>a.status==="Published").length/state.articles.length*100)),"bg-blue"]
+ ].map(x=>`<div class="health-row"><div class="health-line"><span>${x[0]}</span><b>${x[1]}%</b></div><div class="progress"><div class="bar ${x[2]}" style="width:${x[1]}%"></div></div></div>`).join("");
+ document.getElementById("insights").innerHTML=`
+ <div class="insight"><strong class="warn">⚠ Refund trend</strong><p>${m.refunds} refunds pending with exposure of ${money(m.pendingAmount)}.</p><div class="insight-actions"><button class="mini" onclick="showView('refunds')">تحقيق</button><button class="mini" onclick="openModal('article')">إنشاء مقال</button></div></div>
+ <div class="insight"><strong class="down">◷ SLA risk</strong><p>${m.risk} cases are approaching the configured 2-hour demo threshold.</p><div class="insight-actions"><button class="mini" onclick="showView('inbox')">عرض الحالات</button></div></div>
+ <div class="insight"><strong style="color:var(--purple)">✦ Knowledge gap</strong><p>توجد مشكلات متكررة حول Refund timeline. اقترح إنشاء مقال إجرائي.</p><div class="insight-actions"><button class="mini" onclick="openModal('article')">Create Article</button></div></div>`;
+ document.getElementById("queue").innerHTML=state.b2bCases.filter(c=>!["Completed","Post Operation"].includes(c.status)).sort((a,b)=>a.slaHours-b.slaHours).slice(0,7).map(c=>queueRow(c)).join("")||`<div class="empty">لا توجد حالات تحتاج إجراء.</div>`;
+}
+function queueRow(c){return `<div class="queue-row"><span class="priority p-${c.priority.toLowerCase()}"></span><div><b>${c.id}</b><br><span class="muted">${c.status}</span></div><div><b>${esc(c.customer)}</b><br><span class="muted">${esc(c.partner)}</span></div><div>${esc(c.yacht)}</div><div>${badge(statusSla(c))}</div><div class="mono">${c.slaHours.toFixed(1)}h</div><div class="actions"><button class="action" onclick="openCase('${c.id}')">↗</button></div></div>`}
+
+/* =========================
+   INBOX
+========================= */
+function renderInbox(){
+ const q=(document.getElementById("inboxSearch")?.value||"").toLowerCase(),s=document.getElementById("inboxStatus")?.value||"",p=document.getElementById("inboxPriority")?.value||"";
+ let arr=state.b2bCases.filter(c=>(!q||JSON.stringify(c).toLowerCase().includes(q))&&(!s||c.status===s||statusSla(c)===s)&&(!p||c.priority===p));
+ document.getElementById("inboxTable").innerHTML=arr.map(c=>`<tr><td><span class="priority p-${c.priority.toLowerCase()}" style="display:inline-block;height:23px;vertical-align:middle;margin-left:6px"></span>${badge(c.priority)}</td><td>${badge(c.status)}<div style="margin-top:4px">${badge(statusSla(c))}</div></td><td><b>${esc(c.customer)}</b><br><span class="muted">${esc(c.partner)}</span></td><td>${esc(c.yacht)}</td><td class="mono">${c.slaHours.toFixed(1)}h</td><td>${esc(c.assigned)}</td><td><div class="actions"><button class="action" onclick="openCase('${c.id}')">↗</button><button class="action" onclick="quickResolve('${c.id}')">✓</button></div></td></tr>`).join("")||`<tr><td colspan="7"><div class="empty">لا توجد نتائج.</div></td></tr>`;
+}
+
+/* =========================
+   KNOWLEDGE
+========================= */
+function renderKnowledge(){
+ const q=(document.getElementById("kbSearch")?.value||"").toLowerCase(),cat=document.getElementById("kbCat")?.value||"",st=document.getElementById("kbStatus")?.value||"";
+ const arr=state.articles.filter(a=>(!q||JSON.stringify(a).toLowerCase().includes(q))&&(!cat||a.category===cat)&&(!st||a.status===st));
+ document.getElementById("kbTable").innerHTML=arr.map(a=>`<tr><td><b>${esc(a.title)}</b><br><span class="muted">${esc(a.id)} • v${a.version}</span></td><td>${badge(a.category)}</td><td>${badge(a.status)}</td><td class="mono">${a.usage}</td><td>${esc(a.owner)}</td><td>${a.updated}</td><td><div class="actions"><button class="action" onclick="openArticle('${a.id}')">↗</button><button class="action" onclick="publishArticle('${a.id}')">✓</button></div></td></tr>`).join("")||`<tr><td colspan="7"><div class="empty">لا توجد مقالات مطابقة.</div></td></tr>`;
+}
+function openArticle(id){const a=state.articles.find(x=>x.id===id);if(!a)return;openDrawer("Knowledge Article",`${a.id} • ${a.status}`,`<div class="insight"><b>${esc(a.title)}</b><p>تصنيف: ${a.category}<br>المالك: ${a.owner}<br>Version: ${a.version}</p></div><h3 class="panel-title">المحتوى</h3><p style="font-size:11px;line-height:2;color:var(--text2)">هذا محتوى تجريبي لمقال تشغيلي. يمكن لاحقاً استبداله بمحرر غني وربطه بقاعدة بيانات حقيقية. يتضمن الإجراء، شروط التصعيد، المسؤوليات، Related Cases وFAQ.</p><div class="stat-list"><div class="stat-item"><span>Usage</span><b>${a.usage}</b></div><div class="stat-item"><span>Tags</span><b>${a.tags}</b></div></div><div style="margin-top:12px"><button class="btn btn-primary" onclick="publishArticle('${a.id}');closeDrawer()">تحديث النشر</button></div>`)}
+function publishArticle(id){const a=state.articles.find(x=>x.id===id);if(!a)return;a.status=a.status==="Published"?"Review":"Published";a.updated="2026-08-28";a.version++;log(a.status==="Published"?"Published":"Moved to Review","Knowledge",id,"Article status updated");renderKnowledge();renderOverview();toast("تم تحديث المقال بنجاح")}
+
+/* =========================
+   B2B
+========================= */
+let b2bMode="table";
+function setB2BMode(m){b2bMode=m;renderB2B()}
+function renderB2B(){
+ const q=(document.getElementById("b2bSearch")?.value||"").toLowerCase(),st=document.getElementById("b2bStage")?.value||"";
+ const arr=state.b2bCases.filter(c=>(!q||JSON.stringify(c).toLowerCase().includes(q))&&(!st||c.status===st));
+ const m=metrics();
+ document.getElementById("b2bMetrics").innerHTML=[["Requests",state.b2bCases.length],["Confirmed",state.b2bCases.filter(c=>c.status==="Confirmed").length],["Conversion",Math.round(state.b2bCases.filter(c=>c.status==="Confirmed").length/state.b2bCases.length*100)+"%"],["Revenue",money(m.revenue)]].map(x=>`<div class="metric"><div class="l">${x[0]}</div><div class="v">${x[1]}</div></div>`).join("");
+ if(b2bMode==="table"){document.getElementById("b2bContainer").innerHTML=`<div class="table-wrap"><table class="table"><thead><tr><th>ID</th><th>Partner</th><th>Customer</th><th>Yacht</th><th>Date</th><th>Guests</th><th>Price</th><th>Stage</th><th>SLA</th><th></th></tr></thead><tbody>${arr.map(c=>`<tr><td><b>${c.id}</b><br><span class="muted">${c.booking}</span></td><td>${esc(c.partner)}</td><td>${esc(c.customer)}</td><td>${esc(c.yacht)}</td><td>${c.date}<br>${c.time}</td><td>${c.guests}</td><td class="mono">${money(c.price)}</td><td>${badge(c.status)}</td><td>${badge(statusSla(c))}</td><td><button class="action" onclick="openCase('${c.id}')">↗</button></td></tr>`).join("")}</tbody></table></div>`}
+ else document.getElementById("b2bContainer").innerHTML=`<div class="pipeline">${stages.map(stage=>`<div class="stage"><div class="stage-head"><span>${stage}</span><span class="badge badge-gray">${arr.filter(c=>c.status===stage).length}</span></div>${arr.filter(c=>c.status===stage).map(c=>`<div class="case-card" onclick="openCase('${c.id}')"><div class="case-title">${c.id} • ${esc(c.customer)}</div><div class="case-meta">${esc(c.partner)}<br>${esc(c.yacht)} • ${c.guests} guests<br>${badge(statusSla(c))}</div></div>`).join("")||`<div class="empty" style="padding:25px 5px">فارغ</div>`}</div>`).join("")}</div>`;
+}
+function openCase(id){const c=state.b2bCases.find(x=>x.id===id);if(!c)return;openDrawer("B2B Case",`${c.id} • ${c.booking}`,`<div class="cards4" style="grid-template-columns:1fr 1fr"><div class="metric"><div class="l">Status</div><div class="v" style="font-size:13px">${badge(c.status)}</div></div><div class="metric"><div class="l">SLA</div><div class="v">${c.slaHours.toFixed(1)}h</div></div><div class="metric"><div class="l">Price</div><div class="v">${money(c.price)}</div></div><div class="metric"><div class="l">Guests</div><div class="v">${c.guests}</div></div></div><div class="stat-list" style="margin-top:12px"><div class="stat-item"><span>Customer</span><b>${esc(c.customer)}</b></div><div class="stat-item"><span>Partner</span><b>${esc(c.partner)}</b></div><div class="stat-item"><span>Yacht</span><b>${esc(c.yacht)}</b></div><div class="stat-item"><span>Assigned</span><b>${esc(c.assigned)}</b></div><div class="stat-item"><span>Payment</span><b>${esc(c.payment)}</b></div></div><h3 class="panel-title" style="margin:18px 0 10px">Activity Timeline</h3><div class="timeline">${["Created","Assigned","Partner contacted","Customer contacted","Booking updated","Current status"].map((x,i)=>`<div class="event"><div class="event-title">${x}</div><div class="event-meta">2026-08-28 • ${9+i}:2${i} • ${i===5?c.status:"Completed"}</div></div>`).join("")}</div><div style="display:flex;gap:7px;margin-top:15px"><button class="btn btn-primary" onclick="advanceCase('${c.id}');closeDrawer()">تقدم بالمرحلة</button><button class="btn btn-danger" onclick="escalateCase('${c.id}');closeDrawer()">تصعيد</button></div>`)}
+function advanceCase(id){const c=state.b2bCases.find(x=>x.id===id);if(!c)return;const i=stages.indexOf(c.status);c.status=stages[Math.min(stages.length-1,i+1)];c.slaHours=Math.max(.5,c.slaHours-1.2);log("Updated","B2B",id,`Stage → ${c.status}`);renderB2B();renderInbox();renderOverview();toast("تم تحديث مرحلة الحالة")}
+function escalateCase(id){const c=state.b2bCases.find(x=>x.id===id);if(!c)return;c.priority="Critical";c.status="Escalated";state.notifications.unshift({id:"N-"+Date.now(),type:"Escalation",text:`تم تصعيد ${id} ويحتاج تدخلاً فورياً.`,time:"الآن",read:false});log("Escalated","B2B",id,"Priority changed to Critical");save();renderB2B();renderOverview();toast("تم تصعيد الحالة")}
+function quickResolve(id){const c=state.b2bCases.find(x=>x.id===id);if(!c)return;c.status="Completed";log("Resolved","B2B",id,"Case resolved");renderInbox();renderOverview();toast("تم إغلاق الحالة")}
+
+/* =========================
+   DISPUTES
+========================= */
+function renderDisputes(){
+ const q=(document.getElementById("dispSearch")?.value||"").toLowerCase(),sev=document.getElementById("dispSeverity")?.value||"",st=document.getElementById("dispStatus")?.value||"";
+ const arr=state.disputes.filter(d=>(!q||JSON.stringify(d).toLowerCase().includes(q))&&(!sev||d.severity===sev)&&(!st||d.status===st));
+ const open=state.disputes.filter(d=>!["Resolved","Closed"].includes(d.status)).length,critical=state.disputes.filter(d=>d.severity==="Critical"&&!["Resolved","Closed"].includes(d.status)).length,res=state.disputes.filter(d=>["Resolved","Closed"].includes(d.status)).length;
+ document.getElementById("dispMetrics").innerHTML=[["Open",open],["Critical",critical],["Investigation",state.disputes.filter(d=>d.status==="Under Investigation").length],["Resolved",res]].map((x,i)=>`<div class="metric"><div class="l">${x[0]}</div><div class="v" ${i===1?'style="color:var(--red)"':""}>${x[1]}</div></div>`).join("");
+ document.getElementById("dispTable").innerHTML=arr.map(d=>`<tr><td><b>${d.id}</b><br><span class="muted">${d.booking}</span></td><td>${esc(d.customer)}<br><span class="muted">${esc(d.partner)}</span></td><td>${esc(d.category)}</td><td>${badge(d.severity)}</td><td>${badge(d.status)}</td><td class="mono">${money(d.impact)}</td><td>${esc(d.rootCause)}</td><td><button class="action" onclick="openDispute('${d.id}')">↗</button></td></tr>`).join("")||`<tr><td colspan="8"><div class="empty">لا توجد نزاعات مطابقة.</div></td></tr>`;
+}
+function openDispute(id){const d=state.disputes.find(x=>x.id===id);if(!d)return;openDrawer("Dispute Case",`${d.id} • ${d.category}`,`<div class="stat-list"><div class="stat-item"><span>Customer</span><b>${esc(d.customer)}</b></div><div class="stat-item"><span>Partner</span><b>${esc(d.partner)}</b></div><div class="stat-item"><span>Yacht</span><b>${esc(d.yacht)}</b></div><div class="stat-item"><span>Severity</span><b>${badge(d.severity)}</b></div><div class="stat-item"><span>Financial Impact</span><b>${money(d.impact)}</b></div><div class="stat-item"><span>Root Cause</span><b>${esc(d.rootCause)}</b></div></div><h3 class="panel-title" style="margin:18px 0 10px">Resolution</h3><div class="insight"><p>القرار المقترح: مراجعة الأدلة، التواصل مع الطرف المعني، وتسجيل الإجراء الوقائي.</p><b>Preventive Action</b><p>إنشاء أو تحديث Knowledge Article عند تكرار المشكلة.</p></div><button class="btn btn-primary" onclick="resolveDispute('${id}');closeDrawer()">تحديد كمحلول</button>`)}
+function resolveDispute(id){const d=state.disputes.find(x=>x.id===id);if(!d)return;d.status="Resolved";log("Resolved","Disputes",id,"Dispute resolved");renderDisputes();renderOverview();toast("تم حل النزاع")}
+
+/* =========================
+   YACHTS / PARTNERS
+========================= */
+function renderYachts(){
+ const q=(document.getElementById("yachtSearch")?.value||"").toLowerCase(),h=document.getElementById("yachtHealth")?.value||"";
+ const arr=state.yachts.filter(y=>(!q||y.name.toLowerCase().includes(q))&&(!h||y.health===h));
+ document.getElementById("yachtGrid").innerHTML=arr.map(y=>`<div class="panel"><div class="panel-head"><div><div class="panel-title">⛵ ${esc(y.name)}</div><div class="panel-sub">${y.id} • Capacity ${y.capacity}</div></div>${badge(y.health)}</div><div class="panel-body"><div class="cards4" style="grid-template-columns:1fr 1fr"><div class="metric"><div class="l">Bookings</div><div class="v">${y.bookings}</div></div><div class="metric"><div class="l">Revenue</div><div class="v">${money(y.revenue)}</div></div></div><div class="health-row" style="margin-top:13px"><div class="health-line"><span>Utilization</span><b>${y.utilization}%</b></div><div class="progress"><div class="bar bg-blue" style="width:${y.utilization}%"></div></div></div><div class="stat-list"><div class="stat-item"><span>Complaints</span><b>${y.complaints}</b></div><div class="stat-item"><span>Cancellations</span><b>${y.cancellations}</b></div></div></div></div>`).join("");
+}
+function renderPartners(){
+ document.getElementById("partnerGrid").innerHTML=state.partners.map(p=>`<div class="panel"><div class="panel-head"><div><div class="panel-title">♙ ${esc(p.name)}</div><div class="panel-sub">${p.id}</div></div>${badge(p.status)}</div><div class="panel-body"><div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px"><span class="muted" style="font-size:9px">Health Score</span><b style="font-size:25px">${p.health}<small style="font-size:10px">/100</small></b></div><div class="progress"><div class="bar ${p.health>=80?'bg-green':p.health>=65?'bg-amber':'bg-red'}" style="width:${p.health}%"></div></div><div class="stat-list" style="margin-top:12px"><div class="stat-item"><span>Bookings</span><b>${p.bookings}</b></div><div class="stat-item"><span>Revenue</span><b>${money(p.revenue)}</b></div><div class="stat-item"><span>Cancellation</span><b>${p.cancelRate}%</b></div><div class="stat-item"><span>SLA</span><b>${p.sla}%</b></div><div class="stat-item"><span>Response</span><b>${p.response} min</b></div></div></div></div>`).join("");
+}
+
+/* =========================
+   REFUNDS
+========================= */
+function renderRefunds(){
+ const q=(document.getElementById("refundSearch")?.value||"").toLowerCase(),st=document.getElementById("refundStatus")?.value||"";
+ const arr=state.refunds.filter(r=>(!q||JSON.stringify(r).toLowerCase().includes(q))&&(!st||r.status===st));
+ const pending=state.refunds.filter(r=>!["Completed","Rejected"].includes(r.status)),amount=pending.reduce((a,r)=>a+r.amount,0),overdue=state.refunds.filter(r=>r.age>=8&&!["Completed","Rejected"].includes(r.status)).length;
+ document.getElementById("refundMetrics").innerHTML=[["Requests",state.refunds.length],["Pending",pending.length],["Pending Amount",money(amount)],["Overdue 8+ days",overdue]].map(x=>`<div class="metric"><div class="l">${x[0]}</div><div class="v">${x[1]}</div></div>`).join("");
+ document.getElementById("refundTable").innerHTML=arr.map(r=>`<tr><td><b>${r.id}</b></td><td>${r.booking}</td><td>${esc(r.customer)}</td><td>${esc(r.reason)}</td><td class="mono">${money(r.amount)}</td><td>${badge(r.status)}</td><td>${r.age} days ${r.age>=8?badge("SLA Risk"):""}</td><td><button class="action" onclick="openRefund('${r.id}')">↗</button></td></tr>`).join("")||`<tr><td colspan="8"><div class="empty">لا توجد refunds.</div></td></tr>`;
+}
+function openRefund(id){const r=state.refunds.find(x=>x.id===id);if(!r)return;openDrawer("Refund Detail",`${r.id} • ${r.booking}`,`<div class="stat-list"><div class="stat-item"><span>Customer</span><b>${esc(r.customer)}</b></div><div class="stat-item"><span>Reason</span><b>${esc(r.reason)}</b></div><div class="stat-item"><span>Amount</span><b>${money(r.amount)}</b></div><div class="stat-item"><span>Status</span><b>${badge(r.status)}</b></div><div class="stat-item"><span>Age</span><b>${r.age} days</b></div></div><div style="margin-top:15px;display:flex;gap:7px"><button class="btn btn-primary" onclick="advanceRefund('${id}');closeDrawer()">تحديث الحالة</button></div>`)}
+function advanceRefund(id){const r=state.refunds.find(x=>x.id===id);if(!r)return;const s=["Requested","Under Review","Approved","Processing","Completed","Rejected"],i=s.indexOf(r.status);r.status=s[Math.min(i+1,4)];log("Updated","Refunds",id,`Status → ${r.status}`);renderRefunds();renderOverview();toast("تم تحديث الاسترداد")}
+
+/* =========================
+   ANALYTICS
+========================= */
+function renderAnalytics(){
+ const m=metrics(),revenue=state.b2bCases.reduce((a,c)=>a+c.price,0);
+ document.getElementById("analyticsKpis").innerHTML=[["Revenue",money(revenue)],["SLA",m.compliance+"%"],["Avg Resolution","3.4h"],["Refund Rate",Math.round(state.refunds.length/state.b2bCases.length*100)+"%"],["B2B Conversion",Math.round(state.b2bCases.filter(c=>c.status==="Confirmed").length/state.b2bCases.length*100)+"%"],["Open Risk",m.risk]].map(x=>`<div class="kpi"><div class="kpi-top"><span>${x[0]}</span><span>◫</span></div><div class="kpi-value">${x[1]}</div><div class="trend">Demo calculation</div></div>`).join("");
+ const vals=[94,96,91,98,95,97,99,93,96,98],labs=["Oct","Nov","Dec","Jan","Feb","Mar","Apr","May","Jun","Jul"];
+ document.getElementById("slaBars").innerHTML=vals.map((v,i)=>`<div class="chart-col"><div class="chart-bar" style="height:${v}%;background:${v<94?'var(--primary)':'var(--blue)'}"></div><span class="chart-label">${labs[i]}</span></div>`).join("");
+ document.getElementById("donutTotal").textContent=state.disputes.length;
+ document.getElementById("partnerStats").innerHTML=state.partners.slice(0,6).map(p=>`<div class="health-row"><div class="health-line"><span>${esc(p.name)}</span><b>${p.health}</b></div><div class="progress"><div class="bar ${p.health>=80?'bg-green':p.health>=65?'bg-amber':'bg-red'}" style="width:${p.health}%"></div></div></div>`).join("");
+ document.getElementById("yachtStats").innerHTML=state.yachts.slice(0,6).map(y=>`<div class="health-row"><div class="health-line"><span>${esc(y.name)}</span><b>${y.utilization}%</b></div><div class="progress"><div class="bar bg-blue" style="width:${y.utilization}%"></div></div></div>`).join("");
+ document.getElementById("kbStats").innerHTML=`<div class="stat-list"><div class="stat-item"><span>Published</span><b>${state.articles.filter(a=>a.status==="Published").length}</b></div><div class="stat-item"><span>Needs Review</span><b>${state.articles.filter(a=>a.status==="Review").length}</b></div><div class="stat-item"><span>Avg Usage</span><b>${Math.round(state.articles.reduce((a,x)=>a+x.usage,0)/state.articles.length)}</b></div></div>`;
+}
+
+/* =========================
+   COPILOT
+========================= */
+function askCopilot(q){document.getElementById("copilotInput").value=q;sendCopilot()}
+function sendCopilot(){
+ const input=document.getElementById("copilotInput"),q=input.value.trim();if(!q)return;
+ addMsg(q,true);input.value="";
+ setTimeout(()=>{let answer=copilotAnswer(q);addMsg(answer,false)},250)
+}
+function addMsg(text,user){const log=document.getElementById("chatLog");log.insertAdjacentHTML("beforeend",`<div class="msg ${user?"user":""}"><div class="msg-avatar">${user?"MN":"AI"}</div><div class="bubble">${text}</div></div>`);log.scrollTop=log.scrollHeight}
+function copilotAnswer(q){
+ const m=metrics(),low=q.toLowerCase();
+ if(q.includes("حرج")||low.includes("critical"))return `<b>الحالات الحرجة</b><br>يوجد <b>${state.b2bCases.filter(c=>c.priority==="Critical").length}</b> حالات Critical في بيانات Demo، منها <b>${m.risk}</b> ضمن SLA Risk.<br><br><b>الإجراء:</b> افتح Operations Inbox وابدأ بالحالات الأقل في SLA.`;
+ if(q.includes("نزاع")||low.includes("dispute")){const map={};state.disputes.forEach(d=>map[d.category]=(map[d.category]||0)+1);const top=Object.entries(map).sort((a,b)=>b[1]-a[1]).slice(0,3);return `<b>أكثر أسباب النزاعات</b><br>${top.map(x=>`• ${x[0]}: ${x[1]} حالات`).join("<br>")}<br><br><b>اقتراح:</b> أنشئ Knowledge Article للسبب المتكرر الأعلى.`}
+ if(q.toLowerCase().includes("refund")||q.includes("استرداد"))return `<b>Refund Intelligence</b><br>Pending: <b>${m.refunds}</b><br>Pending amount: <b>${money(m.pendingAmount)}</b><br>Overdue 8+ days: <b>${state.refunds.filter(r=>r.age>=8&&!["Completed","Rejected"].includes(r.status)).length}</b><br><br><b>الإجراء:</b> راجع الحالات القديمة أولاً.`;
+ if(q.includes("شريك")||low.includes("partner")){const p=[...state.partners].sort((a,b)=>b.cancelRate-a.cancelRate)[0];return `<b>Partner Risk</b><br>أعلى cancellation rate في بيانات Demo: <b>${esc(p.name)}</b> بنسبة <b>${p.cancelRate}%</b>.<br>Health Score: <b>${p.health}/100</b>.<br><br><b>الإجراء:</b> افتح Partner Intelligence للتحليل التفصيلي.`}
+ if(q.includes("يخت")||low.includes("yacht")){const y=[...state.yachts].sort((a,b)=>a.utilization-b.utilization)[0];return `<b>Yacht Intelligence</b><br>أقل استخدام حالياً: <b>${esc(y.name)}</b> عند <b>${y.utilization}%</b>.<br><br><b>الإجراء:</b> راجع الطلب، الحجوزات وB2B demand.`}
+ return `<b>تحليل V22</b><br>الحالات النشطة: <b>${m.open}</b> • SLA Risk: <b>${m.risk}</b> • Open Disputes: <b>${m.disputes}</b> • Pending Refunds: <b>${m.refunds}</b>.<br><br>جرّب: "ما هي الحالات الحرجة؟" أو "ما أكثر أسباب النزاعات؟" أو "ما إجمالي refunds المعلقة؟"`;
+}
+
+/* =========================
+   NOTIFICATIONS / AUDIT / ADMIN
+========================= */
+function renderNotifications(){document.getElementById("notificationList").innerHTML=state.notifications.map(n=>`<div style="padding:14px 16px;border-bottom:1px solid var(--border);background:${n.read?'transparent':'#f59e0b08'}"><div style="display:flex;justify-content:space-between;gap:10px"><div><b style="font-size:10px">${esc(n.type)}</b> ${n.read?badge("Closed"):badge("Critical")}<p style="font-size:10px;color:var(--text2);margin:6px 0">${esc(n.text)}</p><span class="muted" style="font-size:8px">${n.time}</span></div><button class="action" onclick="markRead('${n.id}')">✓</button></div></div>`).join("")||`<div class="empty">لا توجد تنبيهات.</div>`}
+function markRead(id){const n=state.notifications.find(x=>x.id===id);if(n)n.read=true;save();renderNotifications()}
+function markAllRead(){state.notifications.forEach(n=>n.read=true);save();renderNotifications();toast("تم تحديد التنبيهات كمقروءة")}
+function renderAudit(){const q=(document.getElementById("auditSearch")?.value||"").toLowerCase(),m=document.getElementById("auditModule")?.value||"";const arr=state.auditLogs.filter(a=>(!q||JSON.stringify(a).toLowerCase().includes(q))&&(!m||a.module===m));document.getElementById("auditTable").innerHTML=arr.map(a=>`<tr><td>${esc(a.user)}</td><td>${badge(a.action)}</td><td>${badge(a.module)}</td><td><b>${esc(a.entity)}</b></td><td>${esc(a.detail)}</td><td class="mono">${esc(a.time)}</td></tr>`).join("")||`<tr><td colspan="6"><div class="empty">لا توجد سجلات.</div></td></tr>`}
+function renderAdmin(){document.getElementById("dataStats").innerHTML=[["Knowledge Articles",state.articles.length],["B2B Cases",state.b2bCases.length],["Disputes",state.disputes.length],["Refunds",state.refunds.length],["Partners",state.partners.length],["Yachts",state.yachts.length],["Tasks",state.tasks.length],["Audit Logs",state.auditLogs.length]].map(x=>`<div class="stat-item"><span>${x[0]}</span><b>${x[1]}</b></div>`).join("")}
+
+/* =========================
+   MODALS / DRAWERS
+========================= */
+let modalType=null;
+function openModal(type){
+ modalType=type;document.getElementById("modalBackdrop").classList.add("open");document.getElementById("modal").classList.add("open");
+ const titles={article:"إنشاء Knowledge Article",b2b:"إنشاء B2B Case",dispute:"تسجيل Dispute",refund:"إنشاء Refund"};
+ document.getElementById("modalTitle").textContent=titles[type]||"إنشاء سجل";
+ const bodies={
+ article:`<div class="form-grid"><div class="field full"><label>Title</label><input id="fTitle" class="input" placeholder="عنوان المقال"></div><div class="field"><label>Category</label><select id="fCategory" class="select"><option>operations</option><option>b2b</option><option>finance</option><option>compliance</option></select></div><div class="field"><label>Status</label><select id="fStatus" class="select"><option>Draft</option><option>Review</option><option>Published</option></select></div><div class="field"><label>Owner</label><input id="fOwner" class="input" value="Mohamed"></div><div class="field"><label>Tags</label><input id="fTags" class="input" value="Operations"></div><div class="field full"><label>Content</label><textarea id="fContent" class="textarea" placeholder="الإجراء، السبب، الحل، قواعد التصعيد..."></textarea></div></div>`,
+ b2b:`<div class="form-grid"><div class="field"><label>Partner</label><select id="fPartner" class="select">${partnersSeed.map(x=>`<option>${x}</option>`).join("")}</select></div><div class="field"><label>Customer</label><input id="fCustomer" class="input" placeholder="اسم العميل"></div><div class="field"><label>Yacht</label><select id="fYacht" class="select">${yachtsSeed.map(x=>`<option>${x}</option>`).join("")}</select></div><div class="field"><label>Guests</label><input id="fGuests" class="input" type="number" value="10"></div><div class="field"><label>Date</label><input id="fDate" class="input" type="date" value="2026-08-28"></div><div class="field"><label>Price</label><input id="fPrice" class="input" type="number" value="650"></div><div class="field"><label>Priority</label><select id="fPriority" class="select"><option>Medium</option><option>High</option><option>Critical</option><option>Low</option></select></div><div class="field"><label>Payment</label><select id="fPayment" class="select"><option>Pending</option><option>Paid</option></select></div><div class="field full"><label>Notes</label><textarea id="fNotes" class="textarea"></textarea></div></div>`,
+ dispute:`<div class="form-grid"><div class="field"><label>Customer</label><input id="fDCustomer" class="input"></div><div class="field"><label>Partner</label><select id="fDPartner" class="select">${partnersSeed.map(x=>`<option>${x}</option>`).join("")}</select></div><div class="field"><label>Category</label><select id="fDCategory" class="select">${disputeCats.map(x=>`<option>${x}</option>`).join("")}</select></div><div class="field"><label>Severity</label><select id="fDSeverity" class="select"><option>Medium</option><option>High</option><option>Critical</option><option>Low</option></select></div><div class="field"><label>Financial Impact</label><input id="fDImpact" class="input" type="number" value="500"></div><div class="field full"><label>Root Cause</label><textarea id="fDRoot" class="textarea" placeholder="السبب الجذري..."></textarea></div></div>`,
+ refund:`<div class="form-grid"><div class="field"><label>Booking</label><input id="fRBooking" class="input" value="BK-88100"></div><div class="field"><label>Customer</label><input id="fRCustomer" class="input"></div><div class="field"><label>Reason</label><select id="fRReason" class="select">${refundReasons.map(x=>`<option>${x}</option>`).join("")}</select></div><div class="field"><label>Amount</label><input id="fRAmount" class="input" type="number" value="500"></div></div>`
+ };
+ document.getElementById("modalBody").innerHTML=bodies[type];
+}
+function submitModal(){
+ if(modalType==="article"){const title=document.getElementById("fTitle").value.trim();if(!title)return toast("أدخل عنوان المقال");const id=`KB-${String(state.articles.length+1).padStart(3,"0")}`;state.articles.unshift({id,title,category:fCategory.value,status:fStatus.value,usage:0,owner:fOwner.value,updated:"2026-08-28",version:1,tags:fTags.value});log("Created","Knowledge",id,title);closeModal();showView("knowledge");toast("تم إنشاء المقال")}
+ if(modalType==="b2b"){const id=`B2B-${String(state.b2bCases.length+1).padStart(3,"0")}`;state.b2bCases.unshift({id,booking:`BK-${88100+state.b2bCases.length}`,partner:fPartner.value,customer:fCustomer.value||"New Customer",yacht:fYacht.value,date:fDate.value,time:"18:00",guests:Number(fGuests.value)||10,price:Number(fPrice.value)||0,payment:fPayment.value,assigned:"Mohamed",priority:fPriority.value,status:"New Request",slaHours:6,created:new Date().toISOString(),notes:fNotes.value,activities:1});log("Created","B2B",id,"New B2B case");closeModal();showView("b2b");toast("تم إنشاء حالة B2B")}
+ if(modalType==="dispute"){const id=`DSP-${String(state.disputes.length+1).padStart(3,"0")}`;state.disputes.unshift({id,booking:"BK-88100",customer:fDCustomer.value||"New Customer",partner:fDPartner.value,yacht:yachtsSeed[0],category:fDCategory.value,severity:fDSeverity.value,status:"New",impact:Number(fDImpact.value)||0,rootCause:fDRoot.value||"Under investigation",owner:"Mohamed",created:"2026-08-28"});log("Created","Disputes",id,"New dispute");closeModal();showView("disputes");toast("تم تسجيل النزاع")}
+ if(modalType==="refund"){const id=`REF-${String(state.refunds.length+1).padStart(3,"0")}`;state.refunds.unshift({id,booking:fRBooking.value,customer:fRCustomer.value||"New Customer",reason:fRReason.value,amount:Number(fRAmount.value)||0,status:"Requested",age:0,partner:partnersSeed[0]});log("Created","Refunds",id,"New refund request");closeModal();showView("refunds");toast("تم إنشاء طلب الاسترداد")}
+ save()
+}
+function closeModal(){document.getElementById("modalBackdrop").classList.remove("open");document.getElementById("modal").classList.remove("open");modalType=null}
+function openDrawer(title,sub,body){document.getElementById("drawerTitle").textContent=title;document.getElementById("drawerSub").textContent=sub;document.getElementById("drawerBody").innerHTML=body;document.getElementById("drawerBackdrop").classList.add("open");document.getElementById("drawer").classList.add("open")}
+function closeDrawer(){document.getElementById("drawerBackdrop").classList.remove("open");document.getElementById("drawer").classList.remove("open")}
+
+/* =========================
+   COMMAND PALETTE
+========================= */
+const commands=[
+ ["فتح مركز العمليات","overview"],["فتح Operations Inbox","inbox"],["فتح Knowledge Base","knowledge"],["فتح B2B CRM","b2b"],["فتح Disputes","disputes"],["فتح Yacht Intelligence","yachts"],["فتح Partner Intelligence","partners"],["فتح Analytics","analytics"],["فتح Copilot","copilot"],["فتح Finance & Refunds","refunds"],["فتح Notifications","notifications"],["فتح Audit Log","audit"],["فتح Administration","admin"]
+];
+function openCommand(){document.getElementById("command").classList.add("open");document.getElementById("commandInput").value="";renderCommands();setTimeout(()=>document.getElementById("commandInput").focus(),50)}
+function closeCommand(){document.getElementById("command").classList.remove("open")}
+function renderCommands(){const q=document.getElementById("commandInput").value.toLowerCase();const all=commands.filter(x=>x[0].toLowerCase().includes(q));const search=globalSearch(q);document.getElementById("commandList").innerHTML=all.map(x=>`<div class="command-item" onclick="closeCommand();showView('${x[1]}')"><span>${x[0]}</span><span class="muted">↵</span></div>`).join("")+(q?search:"")}
+function globalSearch(q){if(!q)return"";const res=[];state.b2bCases.filter(x=>JSON.stringify(x).toLowerCase().includes(q)).slice(0,4).forEach(x=>res.push(`<div class="command-item" onclick="closeCommand();openCase('${x.id}')"><span>▣ ${x.id} — ${esc(x.customer)}</span><span>B2B</span></div>`));state.articles.filter(x=>JSON.stringify(x).toLowerCase().includes(q)).slice(0,4).forEach(x=>res.push(`<div class="command-item" onclick="closeCommand();openArticle('${x.id}')"><span>▤ ${x.id} — ${esc(x.title)}</span><span>KB</span></div>`));return res.join("")}
+function clearFilters(type){if(type==="inbox"){inboxSearch.value="";inboxStatus.value="";inboxPriority.value="";renderInbox()}}
+
+/* =========================
+   EXPORT
+========================= */
+function exportCSV(){
+ const rows=[["Module","ID","Status","Owner","Date"]];
+ state.b2bCases.forEach(x=>rows.push(["B2B",x.id,x.status,x.assigned,x.date]));
+ state.disputes.forEach(x=>rows.push(["Dispute",x.id,x.status,x.owner,x.created]));
+ state.refunds.forEach(x=>rows.push(["Refund",x.id,x.status,"Finance",""]));
+ const csv=rows.map(r=>r.map(v=>`"${String(v??"").replace(/"/g,'""')}"`).join(",")).join("\n");
+ const blob=new Blob(["\ufeff"+csv],{type:"text/csv;charset=utf-8"}),a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="waves-v22-export.csv";a.click();URL.revokeObjectURL(a.href);toast("تم تصدير CSV")}
+document.documentElement.dataset.theme=state.theme;
+load();
+</script>
+</body>
+</html>
