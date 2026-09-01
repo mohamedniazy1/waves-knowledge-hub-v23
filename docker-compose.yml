@@ -21,9 +21,16 @@ services:
     environment:
       PORT: 3000
       DATABASE_URL: postgresql://waves_user:waves_password_change_me@postgres:5432/waves_knowledge_hub
+      INITIAL_ADMIN_EMAIL: ${INITIAL_ADMIN_EMAIL:-}
+      INITIAL_ADMIN_PASSWORD: ${INITIAL_ADMIN_PASSWORD:-}
+      INITIAL_ADMIN_NAME: ${INITIAL_ADMIN_NAME:-System Administrator}
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
     volumes:
       - ./frontend:/app/frontend:ro
       - ./backend:/app/backend
+      # Lets the application apply safe `CREATE TABLE IF NOT EXISTS` schema updates
+      # when an existing PostgreSQL volume predates a new application version.
+      - ./db:/app/db:ro
     command: sh -c "cd /app/backend && npm install && node server.js"
     ports:
       - "3000:3000"

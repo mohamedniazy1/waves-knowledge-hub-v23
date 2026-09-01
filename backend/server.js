@@ -1,73 +1,34 @@
-const express = require('express');
-const path = require('path');
-const fs = require('fs');
-const { Pool } = require('pg');
-require('dotenv').config({ path: path.join(__dirname, '.env') });
-
-const app = express();
-const port = process.env.PORT || 3000;
-const pool = new Pool({ connectionString: process.env.DATABASE_URL });
-
-app.use(express.json({ limit: '10mb' }));
-app.use(express.static(path.join(__dirname, '../frontend')));
-
-const MODULES = ['articles','b2bCases','disputes','refunds','partners','yachts','tasks','notifications','auditLogs'];
-
-app.get('/api/health', async (req,res)=>{
-  try { await pool.query('SELECT 1'); res.json({ok:true,database:'postgresql'}); }
-  catch(e){ res.status(503).json({ok:false,error:e.message}); }
-});
-
-app.get('/api/state', async (req,res)=>{
-  try {
-    const { rows } = await pool.query('SELECT module, record_id, payload FROM app_records ORDER BY updated_at DESC');
-    const state = { theme:'light' };
-    for (const m of MODULES) state[m] = [];
-    for (const r of rows) {
-      if (!state[r.module]) state[r.module] = [];
-      state[r.module].push(r.payload);
-    }
-    const hasData = rows.length > 0;
-    res.json({hasData,state});
-  } catch(e) { res.status(500).json({error:e.message}); }
-});
-
-app.post('/api/state', async (req,res)=>{
-  const incoming = req.body || {};
-  const client = await pool.connect();
-  try {
-    await client.query('BEGIN');
-    for (const module of MODULES) {
-      if (!Array.isArray(incoming[module])) continue;
-      await client.query('DELETE FROM app_records WHERE module=$1',[module]);
-      for (const payload of incoming[module]) {
-        const id = String(payload.id || `${module}-${Date.now()}-${Math.random().toString(36).slice(2,7)}`);
-        await client.query(`INSERT INTO app_records(module,record_id,payload) VALUES($1,$2,$3::jsonb)`,[module,id,JSON.stringify(payload)]);
-      }
-    }
-    await client.query('INSERT INTO app_settings(key,value) VALUES($1,$2::jsonb) ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value',['theme',JSON.stringify(incoming.theme || 'light')]);
-    await client.query('COMMIT');
-    res.json({ok:true,savedAt:new Date().toISOString()});
-  } catch(e){ await client.query('ROLLBACK'); res.status(500).json({ok:false,error:e.message}); }
-  finally { client.release(); }
-});
-
-app.get('/{*splat}', (req,res)=>res.sendFile(path.join(__dirname,'../frontend/index.html')));
-async function start() {
-  try {
-    const schemaPath = path.join(__dirname, '../db/schema.sql');
-
-if (fs.existsSync(schemaPath)) {
-  await pool.query(fs.readFileSync(schemaPath, 'utf8'));
-}
-
-    app.listen(port, () =>
-      console.log(`Waves Knowledge Hub V23 running on http://localhost:${port}`)
-    );
-  } catch (error) {
-    console.error('Failed to initialize database:', error);
-    process.exit(1);
-  }
-}
-
-start();
+const crypto=require('crypto'),express=require('express'),fs=require('fs'),path=require('path');
+const {Pool}=require('pg');require('dotenv').config({path:path.join(__dirname,'.env')});
+const app=express(),port=process.env.PORT||3000,pool=new Pool({connectionString:process.env.DATABASE_URL});
+const secure=process.env.COOKIE_SECURE==='true'||process.env.NODE_ENV==='production';
+const modules=['articles','b2bCases','disputes','refunds','partners','yachts','tasks','notifications','auditLogs'];
+const permissions={admin:['state:read','state:write','admin:access'],editor:['state:read','state:write'],viewer:['state:read']};
+app.set('trust proxy',1);app.use(express.json({limit:'10mb'}));
+const token=()=>crypto.randomBytes(32).toString('base64url'),digest=x=>crypto.createHash('sha256').update(x).digest('hex'),email=x=>String(x||'').trim().toLowerCase(),valid=x=>typeof x==='string'&&x.length>=12;
+function hash(password){const salt=crypto.randomBytes(16).toString('hex');return salt+':'+crypto.scryptSync(password,salt,64).toString('hex')}
+function verify(password,stored){const [salt,want]=String(stored||'').split(':');if(!salt||!want)return false;const got=crypto.scryptSync(String(password||''),salt,64).toString('hex');return crypto.timingSafeEqual(Buffer.from(got,'hex'),Buffer.from(want,'hex'))}
+const user=u=>({id:u.id,email:u.email,name:u.name,role:u.role,permissions:permissions[u.role]||[]});
+function cookies(req){return Object.fromEntries(String(req.headers.cookie||'').split(';').filter(Boolean).map(x=>{const i=x.indexOf('=');return[x.slice(0,i).trim(),decodeURIComponent(x.slice(i+1))]}))}
+function cookie(res,name,value,httpOnly=false,maxAge=0){const a=[`${name}=${encodeURIComponent(value)}`,'Path=/','SameSite=Lax'];if(httpOnly)a.push('HttpOnly');if(secure)a.push('Secure');if(maxAge)a.push(`Max-Age=${maxAge}`);res.append('Set-Cookie',a.join('; '))}
+async function audit(action,actor,target,detail,req){await pool.query('INSERT INTO security_audit(action,actor_user_id,target_email,detail,ip_address) VALUES($1,$2,$3,$4,$5)',[action,actor||null,target||null,detail||null,req?.ip||null])}
+async function session(res,u,req){const t=token(),csrf=token();await pool.query("INSERT INTO user_sessions(token_hash,csrf_token,user_id,expires_at) VALUES($1,$2,$3,NOW()+INTERVAL '7 days')",[digest(t),csrf,u.id]);cookie(res,'waves_session',t,true,604800);cookie(res,'waves_csrf',csrf,false,604800);await audit('LOGIN',u.id,u.email,'Session created',req)}
+async function load(req,res,next){try{const t=cookies(req).waves_session;if(!t)return next();const q=await pool.query("SELECT u.*,s.csrf_token FROM user_sessions s JOIN app_users u ON u.id=s.user_id WHERE s.token_hash=$1 AND s.expires_at>NOW()",[digest(t)]);if(q.rows[0]?.is_active)req.auth={user:q.rows[0],csrf:q.rows[0].csrf_token,hash:digest(t)};next()}catch(e){next(e)}}
+const auth=(req,res,next)=>req.auth?next():res.status(401).json({error:'يجب تسجيل الدخول أولاً'});
+const allowed=p=>(req,res,next)=>permissions[req.auth.user.role]?.includes(p)?next():res.status(403).json({error:'لا تملك الصلاحية المطلوبة'});
+const csrf=(req,res,next)=>req.get('X-CSRF-Token')===req.auth.csrf?next():res.status(403).json({error:'طلب الحماية غير صالح؛ أعد تسجيل الدخول'});
+app.use(load);
+app.post('/api/auth/login',async(req,res,next)=>{try{const e=email(req.body.email),q=await pool.query('SELECT * FROM app_users WHERE email=$1',[e]),u=q.rows[0];if(!u||!u.is_active||!verify(req.body.password,u.password_hash)){await audit('LOGIN_FAILED',null,e,'Invalid credentials',req);return res.status(401).json({error:'البريد أو كلمة المرور غير صحيحين'})}await pool.query('UPDATE app_users SET last_login_at=NOW() WHERE id=$1',[u.id]);await session(res,u,req);res.json({user:user(u)})}catch(e){next(e)}});
+app.get('/api/auth/me',auth,(req,res)=>res.json({user:user(req.auth.user)}));
+app.post('/api/auth/logout',auth,csrf,async(req,res,next)=>{try{await pool.query('DELETE FROM user_sessions WHERE token_hash=$1',[req.auth.hash]);cookie(res,'waves_session','',true,-1);cookie(res,'waves_csrf','',false,-1);await audit('LOGOUT',req.auth.user.id,req.auth.user.email,'Session ended',req);res.status(204).end()}catch(e){next(e)}});
+app.post('/api/auth/change-password',auth,csrf,async(req,res,next)=>{try{const {currentPassword,newPassword}=req.body,q=await pool.query('SELECT password_hash FROM app_users WHERE id=$1',[req.auth.user.id]);if(!valid(newPassword))return res.status(400).json({error:'كلمة المرور يجب أن تكون 12 حرفًا على الأقل'});if(!verify(currentPassword,q.rows[0]?.password_hash))return res.status(400).json({error:'كلمة المرور الحالية غير صحيحة'});await pool.query('UPDATE app_users SET password_hash=$1,updated_at=NOW() WHERE id=$2',[hash(newPassword),req.auth.user.id]);await pool.query('DELETE FROM user_sessions WHERE user_id=$1 AND token_hash<>$2',[req.auth.user.id,req.auth.hash]);await audit('PASSWORD_CHANGED',req.auth.user.id,req.auth.user.email,'Own password changed',req);res.status(204).end()}catch(e){next(e)}});
+app.get('/api/users',auth,allowed('admin:access'),async(req,res,next)=>{try{const q=await pool.query('SELECT id,email,name,role,is_active,created_at,last_login_at FROM app_users ORDER BY created_at');res.json({users:q.rows.map(x=>({...user(x),isActive:x.is_active,createdAt:x.created_at,lastLoginAt:x.last_login_at}))})}catch(e){next(e)}});
+app.post('/api/users',auth,allowed('admin:access'),csrf,async(req,res,next)=>{try{const e=email(req.body.email),role=req.body.role;if(!e||!permissions[role]||!valid(req.body.password))return res.status(400).json({error:'تحقق من البريد والدور وكلمة المرور (12 حرفًا على الأقل)'});const q=await pool.query('INSERT INTO app_users(email,name,role,password_hash) VALUES($1,$2,$3,$4) RETURNING *',[e,String(req.body.name||'').trim()||e,role,hash(req.body.password)]);await audit('USER_CREATED',req.auth.user.id,e,`Role: ${role}`,req);res.status(201).json({user:user(q.rows[0])})}catch(e){if(e.code==='23505')return res.status(409).json({error:'هذا البريد مسجل بالفعل'});next(e)}});
+app.patch('/api/users/:id',auth,allowed('admin:access'),csrf,async(req,res,next)=>{try{const {role,isActive}=req.body,id=req.params.id;if(String(id)===String(req.auth.user.id)&&isActive===false)return res.status(400).json({error:'لا يمكنك تعطيل حسابك الحالي'});if(role&&!permissions[role])return res.status(400).json({error:'الدور غير صالح'});const q=await pool.query('UPDATE app_users SET role=COALESCE($1,role),is_active=COALESCE($2,is_active),updated_at=NOW() WHERE id=$3 RETURNING *',[role||null,typeof isActive==='boolean'?isActive:null,id]);if(!q.rows[0])return res.status(404).json({error:'المستخدم غير موجود'});if(isActive===false)await pool.query('DELETE FROM user_sessions WHERE user_id=$1',[id]);await audit('USER_UPDATED',req.auth.user.id,q.rows[0].email,`Role: ${q.rows[0].role}`,req);res.json({user:user(q.rows[0])})}catch(e){next(e)}});
+app.post('/api/users/:id/reset-password',auth,allowed('admin:access'),csrf,async(req,res,next)=>{try{if(!valid(req.body.password))return res.status(400).json({error:'كلمة المرور يجب أن تكون 12 حرفًا على الأقل'});const q=await pool.query('UPDATE app_users SET password_hash=$1,updated_at=NOW() WHERE id=$2 RETURNING email',[hash(req.body.password),req.params.id]);if(!q.rows[0])return res.status(404).json({error:'المستخدم غير موجود'});await pool.query('DELETE FROM user_sessions WHERE user_id=$1',[req.params.id]);await audit('PASSWORD_RESET',req.auth.user.id,q.rows[0].email,'Reset by administrator',req);res.status(204).end()}catch(e){next(e)}});
+app.get('/api/security-audit',auth,allowed('admin:access'),async(req,res,next)=>{try{const q=await pool.query('SELECT s.*,u.email actor_email FROM security_audit s LEFT JOIN app_users u ON u.id=s.actor_user_id ORDER BY s.created_at DESC LIMIT 100');res.json({events:q.rows})}catch(e){next(e)}});
+app.get('/api/health',async(req,res)=>{try{await pool.query('SELECT 1');res.json({ok:true,database:'postgresql'})}catch(e){res.status(503).json({ok:false,error:e.message})}});
+app.get('/api/state',auth,allowed('state:read'),async(req,res,next)=>{try{const q=await pool.query('SELECT module,record_id,payload FROM app_records ORDER BY updated_at DESC'),state={theme:'light'};for(const m of modules)state[m]=[];for(const r of q.rows)(state[r.module]??=[]).push(r.payload);res.json({hasData:q.rows.length>0,state})}catch(e){next(e)}});
+app.post('/api/state',auth,allowed('state:write'),csrf,async(req,res,next)=>{const c=await pool.connect();try{const input=req.body||{};await c.query('BEGIN');for(const m of modules){if(!Array.isArray(input[m]))continue;await c.query('DELETE FROM app_records WHERE module=$1',[m]);for(const payload of input[m])await c.query('INSERT INTO app_records(module,record_id,payload) VALUES($1,$2,$3::jsonb)',[m,String(payload.id||`${m}-${crypto.randomUUID()}`),JSON.stringify(payload)])}await c.query('COMMIT');await audit('STATE_SAVED',req.auth.user.id,req.auth.user.email,'Operational records updated',req);res.json({ok:true,savedAt:new Date().toISOString()})}catch(e){await c.query('ROLLBACK');next(e)}finally{c.release()}});
+app.use(express.static(path.join(__dirname,'../frontend')));app.get('/{*splat}',(req,res)=>res.sendFile(path.join(__dirname,'../frontend/index.html')));app.use((e,req,res,next)=>{console.error(e);res.status(500).json({error:'حدث خطأ غير متوقع في الخادم'})});
+async function start(){await pool.query(fs.readFileSync(path.join(__dirname,'../db/schema.sql'),'utf8'));const e=email(process.env.INITIAL_ADMIN_EMAIL),p=process.env.INITIAL_ADMIN_PASSWORD;if(e&&p){if(!valid(p))throw Error('INITIAL_ADMIN_PASSWORD must be 12 characters or more');const q=await pool.query('SELECT id FROM app_users WHERE email=$1',[e]);if(!q.rows[0])await pool.query("INSERT INTO app_users(email,name,role,password_hash) VALUES($1,$2,'admin',$3)",[e,process.env.INITIAL_ADMIN_NAME||'System Administrator',hash(p)])}app.listen(port,()=>console.log(`Waves Knowledge Hub V25 running on port ${port}`))}start().catch(e=>{console.error('Failed to start:',e);process.exit(1)});
