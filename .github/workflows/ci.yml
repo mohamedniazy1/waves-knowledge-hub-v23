@@ -1,0 +1,33 @@
+name: WAVES Knowledge Hub CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main, v26-ui-upgrade]
+
+permissions:
+  contents: read
+
+jobs:
+  backend-checks:
+    name: Backend syntax and security contracts
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - name: Install locked dependencies
+        working-directory: backend
+        run: npm ci
+      - name: Check backend syntax
+        working-directory: backend
+        run: node --check server.js
+      - name: Run automated contract tests
+        working-directory: backend
+        run: npm test
