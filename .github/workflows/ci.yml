@@ -11,8 +11,28 @@ permissions:
 
 jobs:
   backend-checks:
-    name: Backend syntax and security contracts
+    name: Backend syntax, security and PostgreSQL integration
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: waves_test
+          POSTGRES_PASSWORD: waves_test_password
+          POSTGRES_DB: waves_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U waves_test -d waves_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgres://waves_test:waves_test_password@localhost:5432/waves_test
+      INITIAL_ADMIN_EMAIL: ci-admin@waves.test
+      INITIAL_ADMIN_PASSWORD: Waves-CI-Test-Password-2026!
+      INITIAL_ADMIN_NAME: WAVES CI Admin
+      TEST_PORT: 3210
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -28,6 +48,6 @@ jobs:
       - name: Check backend syntax
         working-directory: backend
         run: node --check server.js
-      - name: Run automated contract tests
+      - name: Run security and PostgreSQL integration tests
         working-directory: backend
         run: npm test
