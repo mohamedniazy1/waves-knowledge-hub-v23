@@ -353,6 +353,7 @@ async function save(){
    if(res.status<500){toast('تعذر حفظ التغييرات؛ تحقق من البيانات');return}
    throw new Error('Database temporarily unavailable');
   }
+  try{localStorage.setItem(STORAGE,JSON.stringify(state))}catch(_){}
   localStorage.removeItem(STORAGE_PENDING);
   window.__localPending=false;
   window.__dbConnected=true; updateDbStatus();
@@ -388,6 +389,7 @@ async function load(){
    }
   }else if(data && data.hasData){ Object.assign(state,data.state); window.__dbConnected=true; }
   else { seed(); window.__dbConnected=true; await save(); }
+  if(!window.__localPending){try{localStorage.setItem(STORAGE,JSON.stringify(state))}catch(_){}}
  }catch(e){
   console.warn('API unavailable, loading local fallback:',e);
   try{
@@ -412,6 +414,7 @@ async function syncLocalChanges(){
   if(res.status===401){endSession();return}
   if(res.status===403){toast('لا تملك صلاحية مزامنة البيانات');return}
   if(!res.ok)throw new Error('Sync failed');
+  try{localStorage.setItem(STORAGE,JSON.stringify(state))}catch(_){}
   localStorage.removeItem(STORAGE_PENDING);
   window.__localPending=false;
   window.__dbConnected=true;
@@ -743,7 +746,7 @@ const UI_TRANSLATIONS={
  "SLA Compliance":"الالتزام بـ SLA","Knowledge Articles":"مقالات قاعدة المعرفة","SLA Health":"سلامة SLA",
  "Operational Load":"حجم العمليات","Escalation Risk":"مخاطر التصعيد","Knowledge Coverage":"تغطية المعرفة",
  "LIVE DEMO":"عرض تجريبي مباشر","Connecting...":"جارٍ الاتصال...","PostgreSQL Connected":"متصل بـ PostgreSQL",
- "Local Fallback":"وضع التخزين المحلي","Loading…":"جارٍ التحميل…","Loading date…":"جارٍ تحميل التاريخ…",
+ "Local Fallback":"وضع التخزين المحلي","Unsynced Local Changes":"تغييرات محلية غير متزامنة","Sync Local Changes":"مزامنة التغييرات المحلية","Loading…":"جارٍ التحميل…","Loading date…":"جارٍ تحميل التاريخ…",
  "Operations / CRM":"العمليات / CRM","OPERATIONS":"العمليات","INTELLIGENCE":"الذكاء التشغيلي",
  "Open the Inbox":"فتح صندوق العمليات","New Article":"مقال جديد","New B2B Case":"حالة B2B جديدة",
  "Priority":"الأولوية","Status":"الحالة","Customer / Partner":"العميل / الشريك","Yacht":"اليخت",
