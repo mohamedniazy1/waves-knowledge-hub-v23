@@ -1,5 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const vm = require('node:vm');
 const fs = require('node:fs');
 const path = require('node:path');
 
@@ -53,4 +54,14 @@ test('frontend has explicit database fallback and does not claim it is PostgreSQ
   assert.match(frontend, /Local Fallback/);
   assert.match(frontend, /PostgreSQL Connected/);
   assert.match(frontend, /window\.__dbConnected=false/);
+});
+
+test('frontend inline JavaScript parses successfully', () => {
+  const scripts = [...frontend.matchAll(/<script\\b([^>]*)>([\\s\\S]*?)<\\/script>/gi)]
+    .filter(match => !/\\bsrc\\s*=/.test(match[1]))
+    .map(match => match[2]);
+  assert.ok(scripts.length > 0, 'frontend should contain an inline application script');
+  for (const [index, source] of scripts.entries()) {
+    assert.doesNotThrow(() => new vm.Script(source, { filename: `frontend-inline-${index + 1}.js` }));
+  }
 });
