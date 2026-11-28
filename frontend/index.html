@@ -713,7 +713,7 @@ function translateValue(value,lang){
  if(!trimmed)return value;
  const translated=map[trimmed];
  if(!translated)return value;
- const lead=String(value).match(/^\\s*/)?.[0]||"",tail=String(value).match(/\\s*$/)?.[0]||"";
+ const lead=String(value).match(/^\s*/)?.[0]||"",tail=String(value).match(/\s*$/)?.[0]||"";
  return lead+translated+tail;
 }
 function translateElement(root,lang){
