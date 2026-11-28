@@ -252,14 +252,19 @@ button:disabled,.btn:disabled{opacity:.55;cursor:not-allowed}
 /* =========================
    V25 STATE + AUTHENTICATED DATABASE
 ========================= */
-const STORAGE="waves_kh_v25_state";
-const STORAGE_PENDING=`${STORAGE}_pending`;
+const STORAGE_BASE="waves_kh_v25_state";
+let STORAGE=STORAGE_BASE;
+let STORAGE_PENDING=`${STORAGE}_pending`;
 const stages=["New Request","Quote Sent","Waiting Confirmation","Confirmed","Payment Pending","Ready for Operation","In Operation","Completed","Post Operation"];
 const state={
   articles:[], b2bCases:[], disputes:[], refunds:[], partners:[], yachts:[],
   notifications:[], auditLogs:[], tasks:[], theme:"light"
 };
 let currentUser=null;
+function setStorageScope(){
+ STORAGE=currentUser?.id?`${STORAGE_BASE}_${currentUser.id}`:STORAGE_BASE;
+ STORAGE_PENDING=`${STORAGE}_pending`;
+}
 function can(permission){return Boolean(currentUser?.permissions?.includes(permission))}
 function getCookie(name){return document.cookie.split('; ').find(row=>row.startsWith(`${name}=`))?.split('=').slice(1).join('')||''}
 const nativeFetch=window.fetch.bind(window);
@@ -281,14 +286,14 @@ function applyUser(){
 }
 async function login(event){
  event.preventDefault();const error=document.getElementById('authError'),button=document.getElementById('loginButton'),email=document.getElementById('loginEmail'),password=document.getElementById('loginPassword');error.textContent='';button.disabled=true;
- try{const r=await fetch('/api/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:email.value,password:password.value})});const data=await r.json();if(!r.ok)throw new Error(data.error||'تعذر تسجيل الدخول');currentUser=data.user;applyUser();await load();}
+ try{const r=await fetch('/api/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:email.value,password:password.value})});const data=await r.json();if(!r.ok)throw new Error(data.error||'تعذر تسجيل الدخول');currentUser=data.user;setStorageScope();applyUser();await load();}
  catch(e){error.textContent=e.message}finally{button.disabled=false}
 }
 async function bootstrapAuth(){try{const r=await fetch('/api/auth/me');if(!r.ok)return;const data=await r.json();currentUser=data.user;applyUser();await load()}catch(_){}}
-async function logout(){try{await fetch('/api/auth/logout',{method:'POST'})}finally{currentUser=null;document.body.classList.remove('authenticated');const password=document.getElementById('loginPassword'),email=document.getElementById('loginEmail');password.value='';email.focus()}}
+async function logout(){try{await fetch('/api/auth/logout',{method:'POST'})}finally{currentUser=null;setStorageScope();window.__localPending=false;document.body.classList.remove('authenticated');const password=document.getElementById('loginPassword'),email=document.getElementById('loginEmail');password.value='';email.focus()}}
 document.getElementById('loginForm').addEventListener('submit',login);
 function endSession(message='انتهت الجلسة، سجّل الدخول مجددًا'){
- currentUser=null;document.body.classList.remove('authenticated');document.getElementById('loginPassword').value='';document.getElementById('loginEmail').focus();if(message)toast(message);
+ currentUser=null;setStorageScope();window.__localPending=false;document.body.classList.remove('authenticated');document.getElementById('loginPassword').value='';document.getElementById('loginEmail').focus();if(message)toast(message);
 }
 const names=["Alaa","Mostafa","Yasmine","Mohamed","Sara","Omar"];
 const partnersSeed=["Blue Horizon Travel","Ocean Gate B2B","Nile Luxury Tours","Elite Concierge","Pearl Hospitality","Cairo Executive","SeaLine Partners","Royal Voyages"];
