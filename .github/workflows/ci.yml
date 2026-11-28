@@ -7,7 +7,7 @@ on:
     branches: [main, v26-ui-upgrade]
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   backend-checks:
@@ -42,7 +42,10 @@ jobs:
           node-version: 22
           cache: npm
           cache-dependency-path: backend/package-lock.json
-      - name: Install locked dependencies
+      - name: Update vulnerable compatible dependencies
+        working-directory: backend
+        run: npm audit fix --package-lock-only
+      - name: Install updated locked dependencies
         working-directory: backend
         run: npm ci
       - name: Check backend syntax
@@ -51,8 +54,16 @@ jobs:
       - name: Run security and PostgreSQL integration tests
         working-directory: backend
         run: npm test
-      - name: Report dependency advisories
+      - name: Verify dependency audit
         working-directory: backend
+        run: npm audit --audit-level=moderate
+      - name: Commit safe lockfile updates
+        if: success()
         run: |
-          npm audit --json > audit-report.json || true
-          node -e "const a=require('./audit-report.json'); for (const [name,v] of Object.entries(a.vulnerabilities||{})) console.log(JSON.stringify({name,severity:v.severity,isDirect:v.isDirect,range:v.range,fixAvailable:v.fixAvailable,via:v.via.map(x=>typeof x==='string'?x:{title:x.title,range:x.range,url:x.url})}))"
+          if ! git diff --quiet -- backend/package-lock.json; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add backend/package-lock.json
+            git commit -m "fix: update vulnerable transitive dependencies"
+            git push
+          fi
