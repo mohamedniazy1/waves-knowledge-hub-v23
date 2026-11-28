@@ -57,8 +57,8 @@ test('frontend has explicit database fallback and does not claim it is PostgreSQ
 });
 
 test('frontend inline JavaScript parses successfully', () => {
-  const scripts = [...frontend.matchAll(/<script\\b([^>]*)>([\\s\\S]*?)<\\/script>/gi)]
-    .filter(match => !/\\bsrc\\s*=/.test(match[1]))
+  const scripts = [...frontend.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)]
+    .filter(match => !/\bsrc\s*=/.test(match[1]))
     .map(match => match[2]);
   assert.ok(scripts.length > 0, 'frontend should contain an inline application script');
   for (const [index, source] of scripts.entries()) {
