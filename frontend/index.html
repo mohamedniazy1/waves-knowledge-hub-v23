@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
-<meta name="description" content="Waves Knowledge Hub V25 - Secure Enterprise Operations Platform">
-<title>WAVES KNOWLEDGE HUB V25</title>
+<meta name="description" content="Waves Knowledge Hub V26 - Secure Enterprise Operations Platform">
+<title>WAVES KNOWLEDGE HUB V26</title>
 <style>
 :root{
   --bg:#f5f7fb;--surface:#fff;--surface2:#f8fafc;--hover:#f1f5f9;--text:#172033;
@@ -49,6 +49,30 @@ button,input,select,textarea{font:inherit}button{cursor:pointer;border:0}a{text-
 @media(max-width:1100px){.kpis{grid-template-columns:repeat(2,1fr)}.grid2,.chart-grid{grid-template-columns:1fr}.grid3{grid-template-columns:1fr}.cards4{grid-template-columns:repeat(2,1fr)}.sidebar{width:230px}}
 @media(max-width:760px){.sidebar{position:fixed;top:0;bottom:0;right:0;transform:translateX(105%);box-shadow:-15px 0 40px rgba(0,0,0,.2)}.sidebar.mobile-open{transform:none}.mobile-menu{display:block}.overlay-mobile.open{display:block;position:fixed;inset:0;background:#08101f55;z-index:35}.header{padding:0 12px}.status-chip{display:none}.header-actions .btn-primary{display:none}.content{padding:14px}.page-title{font-size:20px}.kpis{grid-template-columns:1fr 1fr}.queue-row{grid-template-columns:7px 1fr auto}.queue-row>*:nth-child(3),.queue-row>*:nth-child(4),.queue-row>*:nth-child(5){display:none}.form-grid{grid-template-columns:1fr}.cards4{grid-template-columns:1fr 1fr}.pipeline{grid-template-columns:repeat(5,220px)}}
 @media(max-width:480px){.kpis,.cards4{grid-template-columns:1fr}.searchbar{max-width:none}.header-actions{gap:4px}.page-head{flex-direction:column}.btn{font-size:10px}.chat{height:calc(100vh - 180px)}}
+
+/* =========================
+   V26 UI QUALITY LAYER
+========================= */
+:root{color-scheme:light}
+[data-theme="dark"]{color-scheme:dark}
+::selection{background:#f59e0b35;color:var(--text)}
+:focus-visible{outline:3px solid color-mix(in srgb,var(--primary) 72%,transparent);outline-offset:2px}
+button:disabled,.btn:disabled{opacity:.55;cursor:not-allowed}
+.kpi,.metric,.panel,.stage,.case-card,.toolbar,.status-chip{transition:background-color .18s,border-color .18s,box-shadow .18s,transform .18s}
+.kpi:hover,.case-card:hover{box-shadow:0 14px 34px rgba(20,35,60,.11)}
+.panel-head{background:linear-gradient(180deg,var(--surface),var(--surface2))}
+.table tbody tr{transition:background-color .15s}
+.table tbody tr:focus-within td{background:var(--hover)}
+.input,.select,.textarea{min-height:38px}
+.btn{min-height:36px}
+.action{min-width:30px;min-height:30px}
+.content{scroll-behavior:smooth;overscroll-behavior:contain}
+.sidebar,.drawer,.modal{overscroll-behavior:contain}
+@media(min-width:1500px){.content{padding:28px 32px}.kpis{gap:16px}.panel-head{padding:18px 20px}.panel-body{padding:20px}}
+@media(max-width:760px){.header{min-height:64px;height:auto}.searchbar{min-width:0}.content{padding-bottom:24px}.page-head{align-items:stretch}.page-head>.btn,.page-head>div:last-child{align-self:flex-start}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+@media print{.sidebar,.header,.toolbar,.btn,.actions,.modal-backdrop,.drawer-backdrop{display:none!important}.app,.main{height:auto;overflow:visible}.content{overflow:visible;padding:0}.view{display:none!important}.view.active{display:block!important}.panel,.kpi{box-shadow:none;break-inside:avoid}}
+
 </style>
 </head>
 <body>
@@ -57,7 +81,7 @@ button,input,select,textarea{font:inherit}button{cursor:pointer;border:0}a{text-
 <aside class="sidebar" id="sidebar">
   <div class="brand">
     <div class="logo">≈</div>
-    <div class="brand-text"><div class="brand-title">WAVES KNOWLEDGE HUB</div><div class="brand-sub">V25 • Secure Operations</div></div>
+    <div class="brand-text"><div class="brand-title">WAVES KNOWLEDGE HUB</div><div class="brand-sub">V26 • Secure Operations</div></div>
     <button class="action" onclick="toggleSidebar()" title="طي القائمة">☰</button>
   </div>
   <nav class="nav">
@@ -403,7 +427,16 @@ function metrics(){
  const compliant=state.b2bCases.filter(c=>statusSla(c)!=="SLA Risk").length;
  return {open,risk,disputes,refunds,revenue,pendingAmount,compliance:state.b2bCases.length?Math.round(compliant/state.b2bCases.length*100):0}
 }
+
+function updateOverviewDate(){
+ const el=document.getElementById("overviewDate");
+ if(!el)return;
+ const locale=document.documentElement.lang==="ar"?"ar-EG":"en-GB";
+ el.textContent=new Intl.DateTimeFormat(locale,{weekday:"long",day:"2-digit",month:"long",year:"numeric"}).format(new Date()).toUpperCase();
+}
+
 function renderOverview(){
+ updateOverviewDate();
  const m=metrics();document.getElementById("headerSla").textContent=m.compliance+"%";
  document.getElementById("overviewKpis").innerHTML=[
   ["Active Operations",m.open,"⚡","up","عرض Inbox","inbox"],["SLA At Risk",m.risk,"◷","down","عرض المخاطر","inbox"],
@@ -631,7 +664,7 @@ function exportCSV(){
  state.disputes.forEach(x=>rows.push(["Dispute",x.id,x.status,x.owner,x.created]));
  state.refunds.forEach(x=>rows.push(["Refund",x.id,x.status,"Finance",""]));
  const csv=rows.map(r=>r.map(v=>`"${String(v??"").replace(/"/g,'""')}"`).join(",")).join("\n");
- const blob=new Blob(["\ufeff"+csv],{type:"text/csv;charset=utf-8"}),a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="waves-v22-export.csv";a.click();URL.revokeObjectURL(a.href);toast("تم تصدير CSV")}
+ const blob=new Blob(["\ufeff"+csv],{type:"text/csv;charset=utf-8"}),a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="waves-v26-export.csv";a.click();URL.revokeObjectURL(a.href);toast("تم تصدير CSV")}
 document.documentElement.dataset.theme=state.theme;
 bootstrapAuth();
 </script>
