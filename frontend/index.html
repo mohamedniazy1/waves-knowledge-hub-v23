@@ -234,7 +234,7 @@ const state={
   articles:[], b2bCases:[], disputes:[], refunds:[], partners:[], yachts:[],
   notifications:[], auditLogs:[], tasks:[], theme:"light"
 };
-let currentUser=null;
+let currentUser=null,stateRevision=0;
 function can(permission){return Boolean(currentUser?.permissions?.includes(permission))}
 function getCookie(name){return document.cookie.split('; ').find(row=>row.startsWith(`${name}=`))?.split('=').slice(1).join('')||''}
 const nativeFetch=window.fetch.bind(window);
@@ -314,17 +314,20 @@ function seed(){
   save();
 }
 async function save(){
- if(!can('state:write')) return;
+ if(!can('state:write')){toast('لا تملك صلاحية الحفظ');return false}
  try{
-  const res=await fetch('/api/state',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(state)});
-  if(res.status===401){endSession();return}
-  if(res.status===403){toast('لا تملك صلاحية حفظ التغييرات');return}
+  const res=await fetch('/api/state',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...state,revision:stateRevision})});
+  if(res.status===401){endSession();return false}
+  if(res.status===403){toast('لا تملك صلاحية حفظ التغييرات');return false}
+  if(res.status===409){const data=await res.json();toast(data.error||'البيانات تغيرت على الخادم؛ أعد تحميل الصفحة قبل المتابعة');return false}
+  if(res.status===428){const data=await res.json();toast(data.error||'تعذر التحقق من إصدار البيانات؛ أعد تحميل الصفحة');return false}
   if(!res.ok) throw new Error('Database save failed');
-  window.__dbConnected=true; updateDbStatus();
+  const data=await res.json();stateRevision=Number(data.revision??stateRevision);window.__dbConnected=true;updateDbStatus();return true;
  }catch(e){
-  console.warn('API unavailable, using local fallback:',e);
+  console.warn('API unavailable; local backup only:',e);
   try{localStorage.setItem(STORAGE,JSON.stringify(state));}catch(_){}
-  window.__dbConnected=false; updateDbStatus();
+  window.__dbConnected=false;updateDbStatus();toast('الخادم غير متاح. تم حفظ نسخة محلية مؤقتة فقط؛ لم يتم تأكيد الحفظ في PostgreSQL. لا تعِد تحميل الصفحة قبل عودة الاتصال.');
+  return false;
  }
 }
 async function load(){
@@ -333,6 +336,7 @@ async function load(){
   if(res.status===401){endSession();return}
   if(!res.ok) throw new Error('Database unavailable');
   const data=await res.json();
+  stateRevision=Number(data?.revision??0);
   if(data && data.hasData){ Object.assign(state,data.state); window.__dbConnected=true; }
   else { seed(); window.__dbConnected=true; await save(); }
  }catch(e){
