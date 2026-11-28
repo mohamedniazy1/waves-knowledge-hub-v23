@@ -51,3 +51,8 @@ jobs:
       - name: Run security and PostgreSQL integration tests
         working-directory: backend
         run: npm test
+      - name: Report dependency advisories
+        working-directory: backend
+        run: |
+          npm audit --json > audit-report.json || true
+          node -e "const a=require('./audit-report.json'); for (const [name,v] of Object.entries(a.vulnerabilities||{})) console.log(JSON.stringify({name,severity:v.severity,isDirect:v.isDirect,range:v.range,fixAvailable:v.fixAvailable,via:v.via.map(x=>typeof x==='string'?x:{title:x.title,range:x.range,url:x.url})}))"
