@@ -289,7 +289,7 @@ async function login(event){
  try{const r=await fetch('/api/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:email.value,password:password.value})});const data=await r.json();if(!r.ok)throw new Error(data.error||'تعذر تسجيل الدخول');currentUser=data.user;setStorageScope();applyUser();await load();}
  catch(e){error.textContent=e.message}finally{button.disabled=false}
 }
-async function bootstrapAuth(){try{const r=await fetch('/api/auth/me');if(!r.ok)return;const data=await r.json();currentUser=data.user;applyUser();await load()}catch(_){}}
+async function bootstrapAuth(){try{const r=await fetch('/api/auth/me');if(!r.ok)return;const data=await r.json();currentUser=data.user;setStorageScope();applyUser();await load()}catch(_){}}
 async function logout(){try{await fetch('/api/auth/logout',{method:'POST'})}finally{currentUser=null;setStorageScope();window.__localPending=false;document.body.classList.remove('authenticated');const password=document.getElementById('loginPassword'),email=document.getElementById('loginEmail');password.value='';email.focus()}}
 document.getElementById('loginForm').addEventListener('submit',login);
 function endSession(message='انتهت الجلسة، سجّل الدخول مجددًا'){
