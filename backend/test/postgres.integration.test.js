@@ -120,6 +120,86 @@ test('PostgreSQL-backed login, CSRF, state persistence and logout', {
     assert.equal(matching.length, 1, 'replacing a module must not duplicate its record');
     assert.equal(matching[0].marker, 'second-write');
 
+    // Verify role-based access against the real PostgreSQL-backed API.
+    const viewerEmail = `viewer-${randomUUID()}@waves.test`;
+    const viewerPassword = 'Viewer-Test-Password-2026!';
+    const createViewer = await fetch(`${baseUrl}/api/users`, {
+      method: 'POST',
+      headers: {
+        Cookie: cookieHeader,
+        'Content-Type': 'application/json',
+        'X-CSRF-Token': csrfToken
+      },
+      body: JSON.stringify({ email: viewerEmail, name: 'CI Viewer', role: 'viewer', password: viewerPassword })
+    });
+    assert.equal(createViewer.status, 201, await createViewer.text());
+
+    const editorEmail = `editor-${randomUUID()}@waves.test`;
+    const editorPassword = 'Editor-Test-Password-2026!';
+    const createEditor = await fetch(`${baseUrl}/api/users`, {
+      method: 'POST',
+      headers: {
+        Cookie: cookieHeader,
+        'Content-Type': 'application/json',
+        'X-CSRF-Token': csrfToken
+      },
+      body: JSON.stringify({ email: editorEmail, name: 'CI Editor', role: 'editor', password: editorPassword })
+    });
+    assert.equal(createEditor.status, 201, await createEditor.text());
+
+    async function signIn(email, password) {
+      const response = await fetch(`${baseUrl}/api/auth/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password })
+      });
+      assert.equal(response.status, 200);
+      const pairs = response.headers.getSetCookie().map(value => value.split(';', 1)[0]);
+      const session = pairs.find(value => value.startsWith('waves_session='));
+      const csrf = pairs.find(value => value.startsWith('waves_csrf='));
+      assert.ok(session);
+      assert.ok(csrf);
+      return {
+        cookie: [session, csrf].join('; '),
+        csrfToken: decodeURIComponent(csrf.slice('waves_csrf='.length))
+      };
+    }
+
+    const viewer = await signIn(viewerEmail, viewerPassword);
+    const viewerRead = await fetch(`${baseUrl}/api/state`, { headers: { Cookie: viewer.cookie } });
+    assert.equal(viewerRead.status, 200, 'viewers may read operational state');
+    const viewerWrite = await fetch(`${baseUrl}/api/state`, {
+      method: 'POST',
+      headers: { Cookie: viewer.cookie, 'Content-Type': 'application/json', 'X-CSRF-Token': viewer.csrfToken },
+      body: JSON.stringify({ articles: [] })
+    });
+    assert.equal(viewerWrite.status, 403, 'viewers must not write operational state');
+    const viewerAdmin = await fetch(`${baseUrl}/api/users`, { headers: { Cookie: viewer.cookie } });
+    assert.equal(viewerAdmin.status, 403, 'viewers must not access user administration');
+
+    const editor = await signIn(editorEmail, editorPassword);
+    const editorUsers = await fetch(`${baseUrl}/api/users`, { headers: { Cookie: editor.cookie } });
+    assert.equal(editorUsers.status, 403, 'editors must not access user administration');
+    const editorWrite = await fetch(`${baseUrl}/api/state`, {
+      method: 'POST',
+      headers: { Cookie: editor.cookie, 'Content-Type': 'application/json', 'X-CSRF-Token': editor.csrfToken },
+      body: JSON.stringify({ articles: [{ id: `editor-${randomUUID()}`, title: 'Editor write allowed' }] })
+    });
+    assert.equal(editorWrite.status, 200, await editorWrite.text());
+
+    const disableViewer = await fetch(`${baseUrl}/api/users/${(await createViewer.json()).user.id}`, {
+      method: 'PATCH',
+      headers: {
+        Cookie: cookieHeader,
+        'Content-Type': 'application/json',
+        'X-CSRF-Token': csrfToken
+      },
+      body: JSON.stringify({ isActive: false })
+    });
+    assert.equal(disableViewer.status, 200);
+    const disabledViewerRead = await fetch(`${baseUrl}/api/state`, { headers: { Cookie: viewer.cookie } });
+    assert.equal(disabledViewerRead.status, 401, 'disabling a user must revoke their active session');
+
     const logout = await fetch(`${baseUrl}/api/auth/logout`, {
       method: 'POST',
       headers: { Cookie: cookieHeader, 'X-CSRF-Token': csrfToken }
