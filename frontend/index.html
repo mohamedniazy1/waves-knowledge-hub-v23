@@ -311,7 +311,6 @@ function seed(){
   ];
   state.auditLogs=Array.from({length:50},(_,i)=>({user:names[i%names.length],action:["Created","Updated","Assigned","Escalated","Resolved"][i%5],module:["B2B","Knowledge","Disputes","Refunds","System"][i%5],entity:["B2B-001","KB-004","DSP-003","REF-007","System"][i%5],detail:"Demo audit event",time:`2026-08-${String(28-(i%20)).padStart(2,"0")} ${String(9+(i%10)).padStart(2,"0")}:4${i%6}`}));
   state.tasks=Array.from({length:25},(_,i)=>({id:`TSK-${i+1}`,title:["متابعة الشريك","مراجعة refund","تأكيد بيانات الحجز","مراجعة مقال KB"][i%4],assigned:names[i%names.length],status:i%4===0?"Completed":"Open"}));
-  save();
 }
 async function save(){
  if(!can('state:write')){toast('لا تملك صلاحية الحفظ');return false}
