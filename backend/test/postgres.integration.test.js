@@ -132,7 +132,8 @@ test('PostgreSQL-backed login, CSRF, state persistence and logout', {
       },
       body: JSON.stringify({ email: viewerEmail, name: 'CI Viewer', role: 'viewer', password: viewerPassword })
     });
-    assert.equal(createViewer.status, 201, await createViewer.text());
+    const createdViewer = await createViewer.json();
+    assert.equal(createViewer.status, 201, JSON.stringify(createdViewer));
 
     const editorEmail = `editor-${randomUUID()}@waves.test`;
     const editorPassword = 'Editor-Test-Password-2026!';
@@ -187,7 +188,7 @@ test('PostgreSQL-backed login, CSRF, state persistence and logout', {
     });
     assert.equal(editorWrite.status, 200, await editorWrite.text());
 
-    const disableViewer = await fetch(`${baseUrl}/api/users/${(await createViewer.json()).user.id}`, {
+    const disableViewer = await fetch(`${baseUrl}/api/users/${createdViewer.user.id}`, {
       method: 'PATCH',
       headers: {
         Cookie: cookieHeader,
