@@ -65,3 +65,16 @@ test('frontend inline JavaScript parses successfully', () => {
     assert.doesNotThrow(() => new vm.Script(source, { filename: `frontend-inline-${index + 1}.js` }));
   }
 });
+
+test('offline snapshots are scoped to the authenticated account', () => {
+  assert.match(frontend, /STORAGE_BASE="waves_kh_v25_state"/);
+  assert.match(frontend, /STORAGE=currentUser\?\.id/);
+  assert.match(frontend, /function setStorageScope\(\)/);
+});
+
+test('offline changes require explicit confirmation before database overwrite', () => {
+  assert.match(frontend, /window\.__localPending/);
+  assert.match(frontend, /function syncLocalChanges\(\)/);
+  assert.match(frontend, /سيتم رفع النسخة المحلية الحالية واستبدال بيانات قاعدة البيانات بها/);
+  assert.match(frontend, /Sync Local Changes/);
+});
