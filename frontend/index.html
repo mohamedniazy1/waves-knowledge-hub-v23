@@ -351,7 +351,7 @@ function updateDbStatus(){
  els.forEach(el=>{el.textContent=window.__dbConnected?'PostgreSQL Connected':'Local Fallback';el.className='status-chip '+(window.__dbConnected?'':'db-offline')});
 }
 
-function resetDemo(){if(confirm("إعادة بيانات Demo إلى الحالة الأصلية؟")){localStorage.removeItem(STORAGE);location.reload()}}
+function resetDemo(){if(!can('state:write'))return toast('لا تملك صلاحية التعديل');if(confirm("إعادة بيانات Demo إلى الحالة الأصلية؟")){localStorage.removeItem(STORAGE);location.reload()}}
 function money(n){return `${Number(n||0).toLocaleString()} KWD`}
 function esc(s){return String(s??"").replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[m]))}
 function badge(status){
@@ -539,8 +539,8 @@ function copilotAnswer(q){
    NOTIFICATIONS / AUDIT / ADMIN
 ========================= */
 function renderNotifications(){document.getElementById("notificationList").innerHTML=state.notifications.map(n=>`<div style="padding:14px 16px;border-bottom:1px solid var(--border);background:${n.read?'transparent':'#f59e0b08'}"><div style="display:flex;justify-content:space-between;gap:10px"><div><b style="font-size:10px">${esc(n.type)}</b> ${n.read?badge("Closed"):badge("Critical")}<p style="font-size:10px;color:var(--text2);margin:6px 0">${esc(n.text)}</p><span class="muted" style="font-size:8px">${n.time}</span></div><button class="action" onclick="markRead('${n.id}')">✓</button></div></div>`).join("")||`<div class="empty">لا توجد تنبيهات.</div>`}
-function markRead(id){const n=state.notifications.find(x=>x.id===id);if(n)n.read=true;save();renderNotifications()}
-function markAllRead(){state.notifications.forEach(n=>n.read=true);save();renderNotifications();toast("تم تحديد التنبيهات كمقروءة")}
+function markRead(id){if(!can('state:write'))return toast('لا تملك صلاحية التعديل');const n=state.notifications.find(x=>x.id===id);if(n)n.read=true;save();renderNotifications()}
+function markAllRead(){if(!can('state:write'))return toast('لا تملك صلاحية التعديل');state.notifications.forEach(n=>n.read=true);save();renderNotifications();toast("تم تحديد التنبيهات كمقروءة")}
 function renderAudit(){const q=(document.getElementById("auditSearch")?.value||"").toLowerCase(),m=document.getElementById("auditModule")?.value||"";const arr=state.auditLogs.filter(a=>(!q||JSON.stringify(a).toLowerCase().includes(q))&&(!m||a.module===m));document.getElementById("auditTable").innerHTML=arr.map(a=>`<tr><td>${esc(a.user)}</td><td>${badge(a.action)}</td><td>${badge(a.module)}</td><td><b>${esc(a.entity)}</b></td><td>${esc(a.detail)}</td><td class="mono">${esc(a.time)}</td></tr>`).join("")||`<tr><td colspan="6"><div class="empty">لا توجد سجلات.</div></td></tr>`}
 function renderAdmin(){document.getElementById("dataStats").innerHTML=[["Knowledge Articles",state.articles.length],["B2B Cases",state.b2bCases.length],["Disputes",state.disputes.length],["Refunds",state.refunds.length],["Partners",state.partners.length],["Yachts",state.yachts.length],["Tasks",state.tasks.length],["Audit Logs",state.auditLogs.length]].map(x=>`<div class="stat-item"><span>${x[0]}</span><b>${x[1]}</b></div>`).join("");renderUsers();renderSecurityAudit()}
 const rolePermissions={admin:'Read, write, administration',editor:'Read and write operations',viewer:'Read-only'};
