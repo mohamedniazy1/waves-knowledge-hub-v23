@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
-<meta name="description" content="Waves Knowledge Hub V25 - Secure Enterprise Operations Platform">
-<title>WAVES KNOWLEDGE HUB V25</title>
+<meta name="description" content="Waves Knowledge Hub V26 - Secure Enterprise Operations Platform">
+<title>WAVES KNOWLEDGE HUB V26</title>
 <style>
 :root{
   --bg:#f5f7fb;--surface:#fff;--surface2:#f8fafc;--hover:#f1f5f9;--text:#172033;
@@ -49,6 +49,30 @@ button,input,select,textarea{font:inherit}button{cursor:pointer;border:0}a{text-
 @media(max-width:1100px){.kpis{grid-template-columns:repeat(2,1fr)}.grid2,.chart-grid{grid-template-columns:1fr}.grid3{grid-template-columns:1fr}.cards4{grid-template-columns:repeat(2,1fr)}.sidebar{width:230px}}
 @media(max-width:760px){.sidebar{position:fixed;top:0;bottom:0;right:0;transform:translateX(105%);box-shadow:-15px 0 40px rgba(0,0,0,.2)}.sidebar.mobile-open{transform:none}.mobile-menu{display:block}.overlay-mobile.open{display:block;position:fixed;inset:0;background:#08101f55;z-index:35}.header{padding:0 12px}.status-chip{display:none}.header-actions .btn-primary{display:none}.content{padding:14px}.page-title{font-size:20px}.kpis{grid-template-columns:1fr 1fr}.queue-row{grid-template-columns:7px 1fr auto}.queue-row>*:nth-child(3),.queue-row>*:nth-child(4),.queue-row>*:nth-child(5){display:none}.form-grid{grid-template-columns:1fr}.cards4{grid-template-columns:1fr 1fr}.pipeline{grid-template-columns:repeat(5,220px)}}
 @media(max-width:480px){.kpis,.cards4{grid-template-columns:1fr}.searchbar{max-width:none}.header-actions{gap:4px}.page-head{flex-direction:column}.btn{font-size:10px}.chat{height:calc(100vh - 180px)}}
+
+/* =========================
+   V26 UI QUALITY LAYER
+========================= */
+:root{color-scheme:light}
+[data-theme="dark"]{color-scheme:dark}
+::selection{background:#f59e0b35;color:var(--text)}
+:focus-visible{outline:3px solid color-mix(in srgb,var(--primary) 72%,transparent);outline-offset:2px}
+button:disabled,.btn:disabled{opacity:.55;cursor:not-allowed}
+.kpi,.metric,.panel,.stage,.case-card,.toolbar,.status-chip{transition:background-color .18s,border-color .18s,box-shadow .18s,transform .18s}
+.kpi:hover,.case-card:hover{box-shadow:0 14px 34px rgba(20,35,60,.11)}
+.panel-head{background:linear-gradient(180deg,var(--surface),var(--surface2))}
+.table tbody tr{transition:background-color .15s}
+.table tbody tr:focus-within td{background:var(--hover)}
+.input,.select,.textarea{min-height:38px}
+.btn{min-height:36px}
+.action{min-width:30px;min-height:30px}
+.content{scroll-behavior:smooth;overscroll-behavior:contain}
+.sidebar,.drawer,.modal{overscroll-behavior:contain}
+@media(min-width:1500px){.content{padding:28px 32px}.kpis{gap:16px}.panel-head{padding:18px 20px}.panel-body{padding:20px}}
+@media(max-width:760px){.header{min-height:64px;height:auto}.searchbar{min-width:0}.content{padding-bottom:24px}.page-head{align-items:stretch}.page-head>.btn,.page-head>div:last-child{align-self:flex-start}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+@media print{.sidebar,.header,.toolbar,.btn,.actions,.modal-backdrop,.drawer-backdrop{display:none!important}.app,.main{height:auto;overflow:visible}.content{overflow:visible;padding:0}.view{display:none!important}.view.active{display:block!important}.panel,.kpi{box-shadow:none;break-inside:avoid}}
+
 </style>
 </head>
 <body>
@@ -57,7 +81,7 @@ button,input,select,textarea{font:inherit}button{cursor:pointer;border:0}a{text-
 <aside class="sidebar" id="sidebar">
   <div class="brand">
     <div class="logo">≈</div>
-    <div class="brand-text"><div class="brand-title">WAVES KNOWLEDGE HUB</div><div class="brand-sub">V25 • Secure Operations</div></div>
+    <div class="brand-text"><div class="brand-title">WAVES KNOWLEDGE HUB</div><div class="brand-sub">V26 • Secure Operations</div></div>
     <button class="action" onclick="toggleSidebar()" title="طي القائمة">☰</button>
   </div>
   <nav class="nav">
@@ -90,7 +114,7 @@ button,input,select,textarea{font:inherit}button{cursor:pointer;border:0}a{text-
 <header class="header">
   <button class="mobile-menu" onclick="toggleMobileNav(true)">☰</button>
   <div class="searchbar" onclick="openCommand()"><span>⌕</span><span>ابحث في المعرفة، B2B، النزاعات، الشركاء...</span><kbd>Ctrl K</kbd></div>
-  <div class="header-actions"><div class="status-chip" data-db-status>Connecting...</div>
+  <div class="header-actions"><button class="btn btn-secondary" id="languageToggle" onclick="toggleLanguage()" title="Switch language">EN</button><div class="status-chip" data-db-status>Connecting...</div>
     <div class="status-chip"><span class="dot"></span>SLA <b id="headerSla">--</b></div>
     <button class="action" onclick="showView('notifications')" title="التنبيهات">♢<span id="notifDot" style="color:var(--red);font-size:9px">●</span></button>
     <button class="btn btn-primary" onclick="openModal('article')">＋ مقال جديد</button>
@@ -100,7 +124,7 @@ button,input,select,textarea{font:inherit}button{cursor:pointer;border:0}a{text-
 <div class="content">
 <!-- OVERVIEW -->
 <section class="view active" id="view-overview">
-  <div class="page-head"><div><div class="eyebrow">FRIDAY • AUGUST 28, 2026</div><h1 class="page-title">مركز العمليات</h1><div class="page-desc">رؤية تشغيلية موحدة للحالات، الحجوزات، الشركاء، المخاطر والموارد المالية.</div></div><div><button class="btn btn-secondary" onclick="showView('analytics')">التقارير التفصيلية ↗</button></div></div>
+  <div class="page-head"><div><div class="eyebrow" id="overviewDate">Loading date…</div><h1 class="page-title">مركز العمليات</h1><div class="page-desc">رؤية تشغيلية موحدة للحالات، الحجوزات، الشركاء، المخاطر والموارد المالية.</div></div><div><button class="btn btn-secondary" onclick="showView('analytics')">التقارير التفصيلية ↗</button></div></div>
   <div class="kpis" id="overviewKpis"></div>
   <div class="grid2">
     <div class="panel"><div class="panel-head"><div><div class="panel-title">صحة العمليات</div><div class="panel-sub">مؤشرات ديناميكية من بيانات النظام التجريبية</div></div><span class="badge badge-green">LIVE DEMO</span></div><div class="panel-body" id="healthPanel"></div></div>
@@ -191,7 +215,7 @@ button,input,select,textarea{font:inherit}button{cursor:pointer;border:0}a{text-
 <section class="view" id="view-admin">
   <div class="page-head"><div><div class="eyebrow">SYSTEM</div><h1 class="page-title">Administration</h1><div class="page-desc">إدارة البيانات التجريبية والإعدادات.</div></div></div>
   <div class="grid3">
-    <div class="panel"><div class="panel-head"><div class="panel-title">Data Management</div></div><div class="panel-body"><div class="stat-list" id="dataStats"></div><div style="display:flex;gap:7px;margin-top:12px"><button class="btn btn-secondary" onclick="exportCSV()">Export CSV</button><button class="btn btn-danger" onclick="resetDemo()">Reset Demo</button></div></div></div>
+    <div class="panel"><div class="panel-head"><div class="panel-title">Data Management</div></div><div class="panel-body"><div class="stat-list" id="dataStats"></div><div style="display:flex;gap:7px;margin-top:12px;flex-wrap:wrap"><button class="btn btn-secondary" onclick="exportCSV()">Export CSV</button><button id="syncLocalBtn" class="btn btn-primary" onclick="syncLocalChanges()" style="display:none">Sync Local Changes</button><button class="btn btn-danger" onclick="resetDemo()">Reset Demo</button></div></div></div>
     <div class="panel"><div class="panel-head"><div class="panel-title">Appearance</div></div><div class="panel-body"><button class="btn btn-secondary" onclick="toggleTheme()">تبديل Light / Dark</button></div></div>
     <div class="panel"><div class="panel-head"><div class="panel-title">Demo Configuration</div></div><div class="panel-body"><div class="stat-list"><div class="stat-item"><span class="stat-name">Mode</span><b class="badge badge-amber">DEMO</b></div><div class="stat-item"><span class="stat-name">SLA threshold</span><b class="stat-value">2 hours</b></div><div class="stat-item"><span class="stat-name">Persistence</span><b class="badge badge-green">localStorage</b></div></div></div></div>
   </div>
@@ -228,13 +252,19 @@ button,input,select,textarea{font:inherit}button{cursor:pointer;border:0}a{text-
 /* =========================
    V25 STATE + AUTHENTICATED DATABASE
 ========================= */
-const STORAGE="waves_kh_v25_state";
+const STORAGE_BASE="waves_kh_v25_state";
+let STORAGE=STORAGE_BASE;
+let STORAGE_PENDING=`${STORAGE}_pending`;
 const stages=["New Request","Quote Sent","Waiting Confirmation","Confirmed","Payment Pending","Ready for Operation","In Operation","Completed","Post Operation"];
 const state={
   articles:[], b2bCases:[], disputes:[], refunds:[], partners:[], yachts:[],
   notifications:[], auditLogs:[], tasks:[], theme:"light"
 };
 let currentUser=null;
+function setStorageScope(){
+ STORAGE=currentUser?.id?`${STORAGE_BASE}_${currentUser.id}`:STORAGE_BASE;
+ STORAGE_PENDING=`${STORAGE}_pending`;
+}
 function can(permission){return Boolean(currentUser?.permissions?.includes(permission))}
 function getCookie(name){return document.cookie.split('; ').find(row=>row.startsWith(`${name}=`))?.split('=').slice(1).join('')||''}
 const nativeFetch=window.fetch.bind(window);
@@ -256,14 +286,14 @@ function applyUser(){
 }
 async function login(event){
  event.preventDefault();const error=document.getElementById('authError'),button=document.getElementById('loginButton'),email=document.getElementById('loginEmail'),password=document.getElementById('loginPassword');error.textContent='';button.disabled=true;
- try{const r=await fetch('/api/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:email.value,password:password.value})});const data=await r.json();if(!r.ok)throw new Error(data.error||'تعذر تسجيل الدخول');currentUser=data.user;applyUser();await load();}
+ try{const r=await fetch('/api/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:email.value,password:password.value})});const data=await r.json();if(!r.ok)throw new Error(data.error||'تعذر تسجيل الدخول');currentUser=data.user;setStorageScope();applyUser();await load();}
  catch(e){error.textContent=e.message}finally{button.disabled=false}
 }
-async function bootstrapAuth(){try{const r=await fetch('/api/auth/me');if(!r.ok)return;const data=await r.json();currentUser=data.user;applyUser();await load()}catch(_){}}
-async function logout(){try{await fetch('/api/auth/logout',{method:'POST'})}finally{currentUser=null;document.body.classList.remove('authenticated');const password=document.getElementById('loginPassword'),email=document.getElementById('loginEmail');password.value='';email.focus()}}
+async function bootstrapAuth(){try{const r=await fetch('/api/auth/me');if(!r.ok)return;const data=await r.json();currentUser=data.user;setStorageScope();applyUser();await load()}catch(_){}}
+async function logout(){try{await fetch('/api/auth/logout',{method:'POST'})}finally{currentUser=null;setStorageScope();window.__localPending=false;document.body.classList.remove('authenticated');const password=document.getElementById('loginPassword'),email=document.getElementById('loginEmail');password.value='';email.focus()}}
 document.getElementById('loginForm').addEventListener('submit',login);
 function endSession(message='انتهت الجلسة، سجّل الدخول مجددًا'){
- currentUser=null;document.body.classList.remove('authenticated');document.getElementById('loginPassword').value='';document.getElementById('loginEmail').focus();if(message)toast(message);
+ currentUser=null;setStorageScope();window.__localPending=false;document.body.classList.remove('authenticated');document.getElementById('loginPassword').value='';document.getElementById('loginEmail').focus();if(message)toast(message);
 }
 const names=["Alaa","Mostafa","Yasmine","Mohamed","Sara","Omar"];
 const partnersSeed=["Blue Horizon Travel","Ocean Gate B2B","Nile Luxury Tours","Elite Concierge","Pearl Hospitality","Cairo Executive","SeaLine Partners","Royal Voyages"];
@@ -315,15 +345,30 @@ function seed(){
 }
 async function save(){
  if(!can('state:write')) return;
+ if(window.__localPending){
+  try{localStorage.setItem(STORAGE,JSON.stringify(state));}catch(_){}
+  updateDbStatus();
+  return;
+ }
  try{
   const res=await fetch('/api/state',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(state)});
   if(res.status===401){endSession();return}
   if(res.status===403){toast('لا تملك صلاحية حفظ التغييرات');return}
-  if(!res.ok) throw new Error('Database save failed');
+  if(!res.ok){
+   if(res.status<500){toast('تعذر حفظ التغييرات؛ تحقق من البيانات');return}
+   throw new Error('Database temporarily unavailable');
+  }
+  try{localStorage.setItem(STORAGE,JSON.stringify(state))}catch(_){}
+  localStorage.removeItem(STORAGE_PENDING);
+  window.__localPending=false;
   window.__dbConnected=true; updateDbStatus();
  }catch(e){
-  console.warn('API unavailable, using local fallback:',e);
-  try{localStorage.setItem(STORAGE,JSON.stringify(state));}catch(_){}
+  console.warn('API unavailable, saving local changes:',e);
+  try{
+   localStorage.setItem(STORAGE,JSON.stringify(state));
+   localStorage.setItem(STORAGE_PENDING,'1');
+   window.__localPending=true;
+  }catch(_){toast('تعذر حفظ نسخة محلية من التغييرات')}
   window.__dbConnected=false; updateDbStatus();
  }
 }
@@ -331,24 +376,74 @@ async function load(){
  try{
   const res=await fetch('/api/state');
   if(res.status===401){endSession();return}
+  if(res.status===403){toast('لا تملك صلاحية قراءة البيانات');return}
   if(!res.ok) throw new Error('Database unavailable');
   const data=await res.json();
-  if(data && data.hasData){ Object.assign(state,data.state); window.__dbConnected=true; }
+  const pending=localStorage.getItem(STORAGE_PENDING)==='1';
+  if(pending){
+   const local=JSON.parse(localStorage.getItem(STORAGE)||'null');
+   if(local&&local.b2bCases){
+    Object.assign(state,local);
+    window.__localPending=true;
+    window.__dbConnected=true;
+    toast('توجد تغييرات محلية غير متزامنة؛ راجعها قبل المزامنة');
+   }else{
+    localStorage.removeItem(STORAGE_PENDING);
+    if(data&&data.hasData){Object.assign(state,data.state);window.__dbConnected=true}
+    else{seed();window.__dbConnected=true;await save()}
+   }
+  }else if(data && data.hasData){ Object.assign(state,data.state); window.__dbConnected=true; }
   else { seed(); window.__dbConnected=true; await save(); }
+  if(!window.__localPending){try{localStorage.setItem(STORAGE,JSON.stringify(state))}catch(_){}}
  }catch(e){
   console.warn('API unavailable, loading local fallback:',e);
-  try{const x=JSON.parse(localStorage.getItem(STORAGE));if(x&&x.b2bCases)Object.assign(state,x);else seed()}catch(_){seed()}
+  try{
+   const local=JSON.parse(localStorage.getItem(STORAGE)||'null');
+   if(local&&local.b2bCases){
+    Object.assign(state,local);
+    localStorage.setItem(STORAGE_PENDING,'1');
+    window.__localPending=true;
+   }else seed();
+  }catch(_){seed()}
   window.__dbConnected=false;
  }
  updateDbStatus();
  renderOverview();renderAdmin();
 }
+async function syncLocalChanges(){
+ if(!window.__localPending)return;
+ if(!can('state:write')){toast('لا تملك صلاحية مزامنة التغييرات');return}
+ if(!confirm('سيتم رفع النسخة المحلية الحالية واستبدال بيانات قاعدة البيانات بها. هل راجعت التغييرات وتريد المتابعة؟'))return;
+ try{
+  const res=await fetch('/api/state',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(state)});
+  if(res.status===401){endSession();return}
+  if(res.status===403){toast('لا تملك صلاحية مزامنة البيانات');return}
+  if(!res.ok)throw new Error('Sync failed');
+  try{localStorage.setItem(STORAGE,JSON.stringify(state))}catch(_){}
+  localStorage.removeItem(STORAGE_PENDING);
+  window.__localPending=false;
+  window.__dbConnected=true;
+  updateDbStatus();
+  toast('تمت مزامنة التغييرات المحلية بنجاح');
+ }catch(e){
+  console.warn('Local changes remain pending:',e);
+  window.__dbConnected=false;
+  updateDbStatus();
+  toast('تعذرت المزامنة؛ التغييرات المحلية ما زالت محفوظة');
+ }
+}
 function updateDbStatus(){
+ const pending=Boolean(window.__localPending);
  const els=document.querySelectorAll('[data-db-status]');
- els.forEach(el=>{el.textContent=window.__dbConnected?'PostgreSQL Connected':'Local Fallback';el.className='status-chip '+(window.__dbConnected?'':'db-offline')});
+ els.forEach(el=>{
+  el.textContent=pending?'Unsynced Local Changes':window.__dbConnected?'PostgreSQL Connected':'Local Fallback';
+  el.className='status-chip '+(window.__dbConnected&&!pending?'':'db-offline');
+ });
+ const syncButton=document.getElementById('syncLocalBtn');
+ if(syncButton)syncButton.style.display=pending?'inline-flex':'none';
 }
 
-function resetDemo(){if(confirm("إعادة بيانات Demo إلى الحالة الأصلية؟")){localStorage.removeItem(STORAGE);location.reload()}}
+function resetDemo(){if(confirm("إعادة بيانات Demo إلى الحالة الأصلية؟")){localStorage.removeItem(STORAGE);localStorage.removeItem(STORAGE_PENDING);location.reload()}}
 function money(n){return `${Number(n||0).toLocaleString()} KWD`}
 function esc(s){return String(s??"").replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[m]))}
 function badge(status){
@@ -403,16 +498,26 @@ function metrics(){
  const compliant=state.b2bCases.filter(c=>statusSla(c)!=="SLA Risk").length;
  return {open,risk,disputes,refunds,revenue,pendingAmount,compliance:state.b2bCases.length?Math.round(compliant/state.b2bCases.length*100):0}
 }
+
+function todayISO(){const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`}
+function updateOverviewDate(){
+ const el=document.getElementById("overviewDate");
+ if(!el)return;
+ const locale=document.documentElement.lang==="ar"?"ar-EG":"en-GB";
+ el.textContent=new Intl.DateTimeFormat(locale,{weekday:"long",day:"2-digit",month:"long",year:"numeric"}).format(new Date()).toUpperCase();
+}
+
 function renderOverview(){
+ updateOverviewDate();
  const m=metrics();document.getElementById("headerSla").textContent=m.compliance+"%";
  document.getElementById("overviewKpis").innerHTML=[
   ["Active Operations",m.open,"⚡","up","عرض Inbox","inbox"],["SLA At Risk",m.risk,"◷","down","عرض المخاطر","inbox"],
   ["Open Disputes",m.disputes,"⚖","down","النزاعات","disputes"],["Pending Refunds",m.refunds,"◈","warn","المالية","refunds"],
-  ["Revenue at Risk",money(m.pendingAmount),"◆","warn","Refund exposure","refunds"],["Today's B2B",state.b2bCases.filter(c=>c.date==="2026-08-28").length,"▣","up","الحجوزات","b2b"],
+  ["Revenue at Risk",money(m.pendingAmount),"◆","warn","Refund exposure","refunds"],["Today's B2B",state.b2bCases.filter(c=>c.date===todayISO()).length,"▣","up","الحجوزات","b2b"],
   ["SLA Compliance",m.compliance+"%","✓","up","Healthy target 95%","analytics"],["Knowledge Articles",state.articles.length,"▤","up","Knowledge Base","knowledge"]
  ].map(k=>`<div class="kpi" onclick="showView('${k[5]}')"><div class="kpi-top"><span>${k[0]}</span><span class="kpi-icon">${k[2]}</span></div><div class="kpi-value">${k[1]}</div><div class="trend ${k[3]}">${k[4]}</div></div>`).join("");
  document.getElementById("healthPanel").innerHTML=[
-  ["SLA Health",m.compliance,"bg-green"],["Operational Load",Math.min(96,Math.round(m.open/35*100)),"bg-amber"],["Escalation Risk",Math.min(100,m.disputes*4),"bg-red"],["Knowledge Coverage",Math.min(100,Math.round(state.articles.filter(a=>a.status==="Published").length/state.articles.length*100)),"bg-blue"]
+  ["SLA Health",m.compliance,"bg-green"],["Operational Load",Math.min(96,Math.round(m.open/35*100)),"bg-amber"],["Escalation Risk",Math.min(100,m.disputes*4),"bg-red"],["Knowledge Coverage",(state.articles.length?Math.min(100,Math.round(state.articles.filter(a=>a.status==="Published").length/state.articles.length*100)):0),"bg-blue"]
  ].map(x=>`<div class="health-row"><div class="health-line"><span>${x[0]}</span><b>${x[1]}%</b></div><div class="progress"><div class="bar ${x[2]}" style="width:${x[1]}%"></div></div></div>`).join("");
  document.getElementById("insights").innerHTML=`
  <div class="insight"><strong class="warn">⚠ Refund trend</strong><p>${m.refunds} refunds pending with exposure of ${money(m.pendingAmount)}.</p><div class="insight-actions"><button class="mini" onclick="showView('refunds')">تحقيق</button><button class="mini" onclick="openModal('article')">إنشاء مقال</button></div></div>
@@ -440,7 +545,7 @@ function renderKnowledge(){
  document.getElementById("kbTable").innerHTML=arr.map(a=>`<tr><td><b>${esc(a.title)}</b><br><span class="muted">${esc(a.id)} • v${a.version}</span></td><td>${badge(a.category)}</td><td>${badge(a.status)}</td><td class="mono">${a.usage}</td><td>${esc(a.owner)}</td><td>${a.updated}</td><td><div class="actions"><button class="action" onclick="openArticle('${a.id}')">↗</button><button class="action" onclick="publishArticle('${a.id}')">✓</button></div></td></tr>`).join("")||`<tr><td colspan="7"><div class="empty">لا توجد مقالات مطابقة.</div></td></tr>`;
 }
 function openArticle(id){const a=state.articles.find(x=>x.id===id);if(!a)return;openDrawer("Knowledge Article",`${a.id} • ${a.status}`,`<div class="insight"><b>${esc(a.title)}</b><p>تصنيف: ${a.category}<br>المالك: ${a.owner}<br>Version: ${a.version}</p></div><h3 class="panel-title">المحتوى</h3><p style="font-size:11px;line-height:2;color:var(--text2)">هذا محتوى تجريبي لمقال تشغيلي. يمكن لاحقاً استبداله بمحرر غني وربطه بقاعدة بيانات حقيقية. يتضمن الإجراء، شروط التصعيد، المسؤوليات، Related Cases وFAQ.</p><div class="stat-list"><div class="stat-item"><span>Usage</span><b>${a.usage}</b></div><div class="stat-item"><span>Tags</span><b>${a.tags}</b></div></div><div style="margin-top:12px"><button class="btn btn-primary" onclick="publishArticle('${a.id}');closeDrawer()">تحديث النشر</button></div>`)}
-function publishArticle(id){const a=state.articles.find(x=>x.id===id);if(!a)return;a.status=a.status==="Published"?"Review":"Published";a.updated="2026-08-28";a.version++;log(a.status==="Published"?"Published":"Moved to Review","Knowledge",id,"Article status updated");renderKnowledge();renderOverview();toast("تم تحديث المقال بنجاح")}
+function publishArticle(id){const a=state.articles.find(x=>x.id===id);if(!a)return;a.status=a.status==="Published"?"Review":"Published";a.updated=todayISO();a.version++;log(a.status==="Published"?"Published":"Moved to Review","Knowledge",id,"Article status updated");renderKnowledge();renderOverview();toast("تم تحديث المقال بنجاح")}
 
 /* =========================
    B2B
@@ -503,7 +608,7 @@ function advanceRefund(id){const r=state.refunds.find(x=>x.id===id);if(!r)return
 ========================= */
 function renderAnalytics(){
  const m=metrics(),revenue=state.b2bCases.reduce((a,c)=>a+c.price,0);
- document.getElementById("analyticsKpis").innerHTML=[["Revenue",money(revenue)],["SLA",m.compliance+"%"],["Avg Resolution","3.4h"],["Refund Rate",Math.round(state.refunds.length/state.b2bCases.length*100)+"%"],["B2B Conversion",Math.round(state.b2bCases.filter(c=>c.status==="Confirmed").length/state.b2bCases.length*100)+"%"],["Open Risk",m.risk]].map(x=>`<div class="kpi"><div class="kpi-top"><span>${x[0]}</span><span>◫</span></div><div class="kpi-value">${x[1]}</div><div class="trend">Demo calculation</div></div>`).join("");
+ document.getElementById("analyticsKpis").innerHTML=[["Revenue",money(revenue)],["SLA",m.compliance+"%"],["Avg Resolution","3.4h"],["Refund Rate",(state.b2bCases.length?Math.round(state.refunds.length/state.b2bCases.length*100):0)+"%"],["B2B Conversion",Math.round(state.b2bCases.filter(c=>c.status==="Confirmed").length/state.b2bCases.length*100)+"%"],["Open Risk",m.risk]].map(x=>`<div class="kpi"><div class="kpi-top"><span>${x[0]}</span><span>◫</span></div><div class="kpi-value">${x[1]}</div><div class="trend">Demo calculation</div></div>`).join("");
  const vals=[94,96,91,98,95,97,99,93,96,98],labs=["Oct","Nov","Dec","Jan","Feb","Mar","Apr","May","Jun","Jul"];
  document.getElementById("slaBars").innerHTML=vals.map((v,i)=>`<div class="chart-col"><div class="chart-bar" style="height:${v}%;background:${v<94?'var(--primary)':'var(--blue)'}"></div><span class="chart-label">${labs[i]}</span></div>`).join("");
  document.getElementById("donutTotal").textContent=state.disputes.length;
@@ -572,7 +677,7 @@ function openModal(type){
  document.getElementById("modalTitle").textContent=titles[type]||"إنشاء سجل";
  const bodies={
  article:`<div class="form-grid"><div class="field full"><label>Title</label><input id="fTitle" class="input" placeholder="عنوان المقال"></div><div class="field"><label>Category</label><select id="fCategory" class="select"><option>operations</option><option>b2b</option><option>finance</option><option>compliance</option></select></div><div class="field"><label>Status</label><select id="fStatus" class="select"><option>Draft</option><option>Review</option><option>Published</option></select></div><div class="field"><label>Owner</label><input id="fOwner" class="input" value="Mohamed"></div><div class="field"><label>Tags</label><input id="fTags" class="input" value="Operations"></div><div class="field full"><label>Content</label><textarea id="fContent" class="textarea" placeholder="الإجراء، السبب، الحل، قواعد التصعيد..."></textarea></div></div>`,
- b2b:`<div class="form-grid"><div class="field"><label>Partner</label><select id="fPartner" class="select">${partnersSeed.map(x=>`<option>${x}</option>`).join("")}</select></div><div class="field"><label>Customer</label><input id="fCustomer" class="input" placeholder="اسم العميل"></div><div class="field"><label>Yacht</label><select id="fYacht" class="select">${yachtsSeed.map(x=>`<option>${x}</option>`).join("")}</select></div><div class="field"><label>Guests</label><input id="fGuests" class="input" type="number" value="10"></div><div class="field"><label>Date</label><input id="fDate" class="input" type="date" value="2026-08-28"></div><div class="field"><label>Price</label><input id="fPrice" class="input" type="number" value="650"></div><div class="field"><label>Priority</label><select id="fPriority" class="select"><option>Medium</option><option>High</option><option>Critical</option><option>Low</option></select></div><div class="field"><label>Payment</label><select id="fPayment" class="select"><option>Pending</option><option>Paid</option></select></div><div class="field full"><label>Notes</label><textarea id="fNotes" class="textarea"></textarea></div></div>`,
+ b2b:`<div class="form-grid"><div class="field"><label>Partner</label><select id="fPartner" class="select">${partnersSeed.map(x=>`<option>${x}</option>`).join("")}</select></div><div class="field"><label>Customer</label><input id="fCustomer" class="input" placeholder="اسم العميل"></div><div class="field"><label>Yacht</label><select id="fYacht" class="select">${yachtsSeed.map(x=>`<option>${x}</option>`).join("")}</select></div><div class="field"><label>Guests</label><input id="fGuests" class="input" type="number" value="10"></div><div class="field"><label>Date</label><input id="fDate" class="input" type="date" value="${todayISO()}"></div><div class="field"><label>Price</label><input id="fPrice" class="input" type="number" value="650"></div><div class="field"><label>Priority</label><select id="fPriority" class="select"><option>Medium</option><option>High</option><option>Critical</option><option>Low</option></select></div><div class="field"><label>Payment</label><select id="fPayment" class="select"><option>Pending</option><option>Paid</option></select></div><div class="field full"><label>Notes</label><textarea id="fNotes" class="textarea"></textarea></div></div>`,
  dispute:`<div class="form-grid"><div class="field"><label>Customer</label><input id="fDCustomer" class="input"></div><div class="field"><label>Partner</label><select id="fDPartner" class="select">${partnersSeed.map(x=>`<option>${x}</option>`).join("")}</select></div><div class="field"><label>Category</label><select id="fDCategory" class="select">${disputeCats.map(x=>`<option>${x}</option>`).join("")}</select></div><div class="field"><label>Severity</label><select id="fDSeverity" class="select"><option>Medium</option><option>High</option><option>Critical</option><option>Low</option></select></div><div class="field"><label>Financial Impact</label><input id="fDImpact" class="input" type="number" value="500"></div><div class="field full"><label>Root Cause</label><textarea id="fDRoot" class="textarea" placeholder="السبب الجذري..."></textarea></div></div>`,
  refund:`<div class="form-grid"><div class="field"><label>Booking</label><input id="fRBooking" class="input" value="BK-88100"></div><div class="field"><label>Customer</label><input id="fRCustomer" class="input"></div><div class="field"><label>Reason</label><select id="fRReason" class="select">${refundReasons.map(x=>`<option>${x}</option>`).join("")}</select></div><div class="field"><label>Amount</label><input id="fRAmount" class="input" type="number" value="500"></div></div>`,
  user:`<div class="form-grid"><div class="field"><label>الاسم</label><input id="fUserName" class="input" required></div><div class="field"><label>البريد الإلكتروني</label><input id="fUserEmail" class="input" type="email" required></div><div class="field"><label>الدور</label><select id="fUserRole" class="select"><option value="viewer">viewer — قراءة فقط</option><option value="editor">editor — قراءة وكتابة</option><option value="admin">admin — إدارة كاملة</option></select></div><div class="field"><label>كلمة المرور</label><input id="fUserPassword" class="input" type="password" minlength="12" autocomplete="new-password" required></div><div class="field full"><div class="panel-sub">يجب أن تكون كلمة المرور 12 حرفًا على الأقل. يستطيع المدير لاحقًا تغيير الدور أو تعطيل الحساب.</div></div></div>`,
@@ -586,7 +691,7 @@ async function submitModal(){
  if(modalType==='password')return changePassword();
  if(modalType==='resetPassword')return resetUserPassword();
  if(!can('state:write'))return toast('لا تملك صلاحية الحفظ');
- if(modalType==="article"){const title=document.getElementById("fTitle").value.trim();if(!title)return toast("أدخل عنوان المقال");const id=`KB-${String(state.articles.length+1).padStart(3,"0")}`;state.articles.unshift({id,title,category:fCategory.value,status:fStatus.value,usage:0,owner:fOwner.value,updated:"2026-08-28",version:1,tags:fTags.value});log("Created","Knowledge",id,title);closeModal();showView("knowledge");toast("تم إنشاء المقال")}
+ if(modalType==="article"){const title=document.getElementById("fTitle").value.trim();if(!title)return toast("أدخل عنوان المقال");const id=`KB-${String(state.articles.length+1).padStart(3,"0")}`;state.articles.unshift({id,title,category:fCategory.value,status:fStatus.value,usage:0,owner:fOwner.value,updated:todayISO(),version:1,tags:fTags.value});log("Created","Knowledge",id,title);closeModal();showView("knowledge");toast("تم إنشاء المقال")}
  if(modalType==="b2b"){const id=`B2B-${String(state.b2bCases.length+1).padStart(3,"0")}`;state.b2bCases.unshift({id,booking:`BK-${88100+state.b2bCases.length}`,partner:fPartner.value,customer:fCustomer.value||"New Customer",yacht:fYacht.value,date:fDate.value,time:"18:00",guests:Number(fGuests.value)||10,price:Number(fPrice.value)||0,payment:fPayment.value,assigned:"Mohamed",priority:fPriority.value,status:"New Request",slaHours:6,created:new Date().toISOString(),notes:fNotes.value,activities:1});log("Created","B2B",id,"New B2B case");closeModal();showView("b2b");toast("تم إنشاء حالة B2B")}
  if(modalType==="dispute"){const id=`DSP-${String(state.disputes.length+1).padStart(3,"0")}`;state.disputes.unshift({id,booking:"BK-88100",customer:fDCustomer.value||"New Customer",partner:fDPartner.value,yacht:yachtsSeed[0],category:fDCategory.value,severity:fDSeverity.value,status:"New",impact:Number(fDImpact.value)||0,rootCause:fDRoot.value||"Under investigation",owner:"Mohamed",created:"2026-08-28"});log("Created","Disputes",id,"New dispute");closeModal();showView("disputes");toast("تم تسجيل النزاع")}
  if(modalType==="refund"){const id=`REF-${String(state.refunds.length+1).padStart(3,"0")}`;state.refunds.unshift({id,booking:fRBooking.value,customer:fRCustomer.value||"New Customer",reason:fRReason.value,amount:Number(fRAmount.value)||0,status:"Requested",age:0,partner:partnersSeed[0]});log("Created","Refunds",id,"New refund request");closeModal();showView("refunds");toast("تم إنشاء طلب الاسترداد")}
@@ -631,7 +736,107 @@ function exportCSV(){
  state.disputes.forEach(x=>rows.push(["Dispute",x.id,x.status,x.owner,x.created]));
  state.refunds.forEach(x=>rows.push(["Refund",x.id,x.status,"Finance",""]));
  const csv=rows.map(r=>r.map(v=>`"${String(v??"").replace(/"/g,'""')}"`).join(",")).join("\n");
- const blob=new Blob(["\ufeff"+csv],{type:"text/csv;charset=utf-8"}),a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="waves-v22-export.csv";a.click();URL.revokeObjectURL(a.href);toast("تم تصدير CSV")}
+ const blob=new Blob(["\ufeff"+csv],{type:"text/csv;charset=utf-8"}),a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="waves-v26-export.csv";a.click();URL.revokeObjectURL(a.href);toast("تم تصدير CSV")}
+
+/* =========================
+   V26 BILINGUAL UI LAYER
+========================= */
+const UI_TRANSLATIONS={
+ "Operations":"العمليات","Intelligence":"الذكاء التشغيلي","Finance":"المالية","System":"النظام",
+ "Operations Inbox":"صندوق العمليات","B2B CRM":"إدارة عمليات الشركات","Yacht Intelligence":"ذكاء اليخوت",
+ "Partner Intelligence":"ذكاء الشركاء","Business Intelligence":"ذكاء الأعمال","AI Operations Copilot":"مساعد العمليات الذكي",
+ "Finance & Refunds":"المالية والاستردادات","Audit Log":"سجل التدقيق","Administration":"إدارة النظام",
+ "Active Operations":"العمليات النشطة","SLA At Risk":"حالات SLA المعرضة للخطر","Open Disputes":"النزاعات المفتوحة",
+ "Pending Refunds":"طلبات الاسترداد المعلقة","Revenue at Risk":"الإيرادات المعرضة للخطر","Today's B2B":"حجوزات الشركات اليوم",
+ "SLA Compliance":"الالتزام بـ SLA","Knowledge Articles":"مقالات قاعدة المعرفة","SLA Health":"سلامة SLA",
+ "Operational Load":"حجم العمليات","Escalation Risk":"مخاطر التصعيد","Knowledge Coverage":"تغطية المعرفة",
+ "LIVE DEMO":"عرض تجريبي مباشر","Connecting...":"جارٍ الاتصال...","PostgreSQL Connected":"متصل بـ PostgreSQL",
+ "Local Fallback":"وضع التخزين المحلي","Unsynced Local Changes":"تغييرات محلية غير متزامنة","Sync Local Changes":"مزامنة التغييرات المحلية","Loading…":"جارٍ التحميل…","Loading date…":"جارٍ تحميل التاريخ…",
+ "Operations / CRM":"العمليات / CRM","OPERATIONS":"العمليات","INTELLIGENCE":"الذكاء التشغيلي",
+ "Open the Inbox":"فتح صندوق العمليات","New Article":"مقال جديد","New B2B Case":"حالة B2B جديدة",
+ "Priority":"الأولوية","Status":"الحالة","Customer / Partner":"العميل / الشريك","Yacht":"اليخت",
+ "Owner":"المسؤول","Action":"الإجراء","Search...":"بحث...","Clear":"مسح","All statuses":"كل الحالات",
+ "All priorities":"كل الأولويات","Published":"منشور","Review":"قيد المراجعة","Draft":"مسودة",
+ "Archived":"مؤرشف","Healthy":"سليم","Critical":"حرج","High":"مرتفع","Medium":"متوسط","Low":"منخفض",
+ "Completed":"مكتمل","Confirmed":"مؤكد","Escalated":"تم التصعيد","Processing":"قيد المعالجة",
+ "Under Investigation":"قيد التحقيق","Waiting Partner":"بانتظار الشريك","Payment Pending":"بانتظار الدفع",
+ "Resolved":"تم الحل","Closed":"مغلق","Requested":"مطلوب","Approved":"تمت الموافقة","Rejected":"مرفوض",
+ "مركز العمليات":"Operations Center","النزاعات والتصعيد":"Disputes & Escalations",
+ "قواعد المعرفة":"Knowledge Base","التنبيهات":"Notifications","مقال جديد":"New Article",
+ "التقارير التفصيلية ↗":"Detailed Reports ↗","صحة العمليات":"Operations Health",
+ "مؤشرات ديناميكية من بيانات النظام التجريبية":"Live indicators from system demo data",
+ "رؤية تشغيلية موحدة للحالات، الحجوزات، الشركاء، المخاطر والموارد المالية.":"Unified operational view of cases, bookings, partners, risks and financial resources.",
+ "أولوية الحالات التي تحتاج إجراء":"Priority cases requiring action","فتح الـ Inbox":"Open Inbox",
+ "مركز العمل اليومي لجميع الحالات التشغيلية.":"Daily workspace for all operational cases.",
+ "مقالات تشغيلية قابلة للبحث والمراجعة والنشر.":"Operational articles for search, review and publishing.",
+ "إدارة دورة الحجز المؤسسي من الطلب حتى الإغلاق.":"Manage the B2B booking lifecycle from request to closure.",
+ "ابحث في المعرفة، B2B، النزاعات، الشركاء...":"Search knowledge, B2B, disputes, partners...",
+ "بحث في المقالات...":"Search articles...","بحث في الحالات...":"Search cases...",
+ "كل الحالات":"All statuses","كل الأولويات":"All priorities","كل التصنيفات":"All categories",
+ "مسح":"Clear","تغيير كلمة المرور":"Change password","طي القائمة":"Collapse menu",
+ "تسجيل الخروج":"Log out","المظهر":"Theme",
+ "طلبات":"Requests","مؤكد":"Confirmed","العمليات النشطة":"Active Operations",
+ "الحالة":"Status","العميل":"Customer","الشريك":"Partner","المسؤول":"Owner",
+ "اليخت":"Yacht","التصنيف":"Category","الاستخدام":"Usage","التحديث":"Updated",
+ "الإجراء":"Action","المبلغ":"Amount","السبب":"Reason","الأولوية":"Priority",
+ "الحجوزات":"Bookings","الإيرادات":"Revenue","المخاطر":"Risks",
+ "المفتوحة":"Open","المعلق":"Pending","قيد المراجعة":"Under Review",
+ "تم الحل":"Resolved","مكتمل":"Completed","مغلق":"Closed","تم التصعيد":"Escalated",
+ "حرج":"Critical","مرتفع":"High","متوسط":"Medium","منخفض":"Low",
+ "كل التصنيفات":"All categories","كل الحالات":"All statuses","كل الأولويات":"All priorities",
+ "＋ مقال جديد":"＋ New Article","＋ حالة B2B":"＋ B2B Case",
+ "＋ حالة B2B جديدة":"＋ New B2B Case","التقارير التفصيلية ↗":"Detailed Reports ↗",
+ "مركز العمل اليومي لجميع الحالات التشغيلية.":"Daily workspace for all operational cases.",
+ "إدارة دورة الحجز المؤسسي من الطلب حتى الإغلاق.":"Manage the B2B booking lifecycle from request to closure.",
+ "إدارة حسابات الفريق والأدوار وحالة الوصول.":"Manage team accounts, roles and access status.",
+ "مستخدم جديد":"New User","المستخدم":"User","البريد":"Email","الدور":"Role",
+ "الصلاحيات":"Permissions","الحالة":"Status","بيانات النظام":"System Data",
+ "إجمالي الحالات":"Total Cases","الطلبات المعلقة":"Pending Requests",
+ "عرض الحالات":"View Cases","إنشاء مقال":"Create Article","مراجعة المقال":"Review Article",
+ "لا توجد نتائج.":"No results.","لا توجد حالات تحتاج إجراء.":"No cases require action.",
+ "لا توجد مقالات مطابقة.":"No matching articles.","لا توجد نزاعات مطابقة.":"No matching disputes.",
+ "لا توجد refunds.":"No refunds found.","جارٍ الاتصال...":"Connecting...",
+ "متصل بـ PostgreSQL":"PostgreSQL Connected","وضع التخزين المحلي":"Local Fallback"
+};
+const UI_REVERSE=Object.fromEntries(Object.entries(UI_TRANSLATIONS).map(([a,b])=>[b,a]));
+function currentLanguage(){return document.documentElement.lang==="en"?"en":"ar"}
+function translateValue(value,lang){
+ const map=lang==="en"?UI_REVERSE:UI_TRANSLATIONS;
+ const trimmed=String(value??"").trim();
+ if(!trimmed)return value;
+ const translated=map[trimmed];
+ if(!translated)return value;
+ const lead=String(value).match(/^\s*/)?.[0]||"",tail=String(value).match(/\s*$/)?.[0]||"";
+ return lead+translated+tail;
+}
+function translateElement(root,lang){
+ if(root.nodeType===Node.TEXT_NODE){root.nodeValue=translateValue(root.nodeValue,lang);return}
+ if(root.nodeType!==Node.ELEMENT_NODE)return;
+ if(root.matches("script,style,code,pre"))return;
+ for(const attr of ["placeholder","title","aria-label"])if(root.hasAttribute(attr))root.setAttribute(attr,translateValue(root.getAttribute(attr),lang));
+ for(const child of root.childNodes)translateElement(child,lang);
+}
+function applyLanguage(lang,persist=true){
+ lang=lang==="en"?"en":"ar";
+ document.documentElement.lang=lang;
+ document.documentElement.dir=lang==="ar"?"rtl":"ltr";
+ translateElement(document.body,lang);
+ const btn=document.getElementById("languageToggle");
+ if(btn){btn.textContent=lang==="ar"?"EN":"عربي";btn.title=lang==="ar"?"Switch to English":"التبديل إلى العربية"}
+ if(persist){try{localStorage.setItem("waves-ui-language",lang)}catch(e){}}
+ updateOverviewDate();
+}
+function toggleLanguage(){applyLanguage(currentLanguage()==="ar"?"en":"ar")}
+try{
+ const savedLanguage=localStorage.getItem("waves-ui-language");
+ if(savedLanguage==="en"||savedLanguage==="ar")applyLanguage(savedLanguage,false);
+}catch(e){}
+const languageObserver=new MutationObserver(records=>{
+ const lang=currentLanguage();
+ for(const record of records)for(const node of record.addedNodes)translateElement(node,lang);
+});
+languageObserver.observe(document.body,{childList:true,subtree:true});
+
 document.documentElement.dataset.theme=state.theme;
 bootstrapAuth();
 </script>

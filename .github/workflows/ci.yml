@@ -1,0 +1,69 @@
+name: WAVES Knowledge Hub CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main, v26-ui-upgrade]
+
+permissions:
+  contents: write
+
+jobs:
+  backend-checks:
+    name: Backend syntax, security and PostgreSQL integration
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: waves_test
+          POSTGRES_PASSWORD: waves_test_password
+          POSTGRES_DB: waves_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U waves_test -d waves_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgres://waves_test:waves_test_password@localhost:5432/waves_test
+      INITIAL_ADMIN_EMAIL: ci-admin@waves.test
+      INITIAL_ADMIN_PASSWORD: Waves-CI-Test-Password-2026!
+      INITIAL_ADMIN_NAME: WAVES CI Admin
+      TEST_PORT: 3210
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - name: Update vulnerable compatible dependencies
+        working-directory: backend
+        run: npm audit fix --package-lock-only
+      - name: Install updated locked dependencies
+        working-directory: backend
+        run: npm ci
+      - name: Check backend syntax
+        working-directory: backend
+        run: node --check server.js
+      - name: Run security and PostgreSQL integration tests
+        working-directory: backend
+        run: npm test
+      - name: Verify dependency audit
+        working-directory: backend
+        run: npm audit --audit-level=moderate
+      - name: Commit safe lockfile updates
+        if: github.event_name == 'push' && github.ref == 'refs/heads/v26-ui-upgrade' && success()
+        run: |
+          if ! git diff --quiet -- backend/package-lock.json; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add backend/package-lock.json
+            git commit -m "fix: update vulnerable transitive dependencies"
+            git push origin HEAD:v26-ui-upgrade
+          fi
