@@ -524,7 +524,7 @@ function sendCopilot(){
  addMsg(q,true);input.value="";
  setTimeout(()=>{let answer=copilotAnswer(q);addMsg(answer,false)},250)
 }
-function addMsg(text,user){const log=document.getElementById("chatLog"),content=user?esc(text):text;log.insertAdjacentHTML("beforeend",`<div class="msg ${user?"user":""}"><div class="msg-avatar">${user?"MN":"AI"}</div><div class="bubble">${content}</div></div>`);log.scrollTop=log.scrollHeight}
+function sanitizeCopilotHtml(value){const template=document.createElement("template");template.innerHTML=String(value??"");const allowed=new Set(["B","STRONG","BR"]);template.content.querySelectorAll("*").forEach(node=>{if(!allowed.has(node.tagName)){node.replaceWith(...node.childNodes);return}Array.from(node.attributes).forEach(attr=>node.removeAttribute(attr.name))});return template.innerHTML}function addMsg(text,user){const log=document.getElementById("chatLog"),content=user?esc(text):sanitizeCopilotHtml(text);log.insertAdjacentHTML("beforeend",`<div class="msg ${user?"user":""}"><div class="msg-avatar">${user?"MN":"AI"}</div><div class="bubble">${content}</div></div>`);log.scrollTop=log.scrollHeight}
 function copilotAnswer(q){
  const m=metrics(),low=q.toLowerCase();
  if(q.includes("حرج")||low.includes("critical"))return `<b>الحالات الحرجة</b><br>يوجد <b>${state.b2bCases.filter(c=>c.priority==="Critical").length}</b> حالات Critical في بيانات Demo، منها <b>${m.risk}</b> ضمن SLA Risk.<br><br><b>الإجراء:</b> افتح Operations Inbox وابدأ بالحالات الأقل في SLA.`;
