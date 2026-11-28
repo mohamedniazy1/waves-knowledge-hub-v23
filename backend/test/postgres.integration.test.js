@@ -1,0 +1,142 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { spawn } = require('node:child_process');
+const path = require('node:path');
+const { randomUUID } = require('node:crypto');
+
+const backendDir = path.resolve(__dirname, '..');
+const port = Number(process.env.TEST_PORT || 3210);
+const baseUrl = `http://127.0.0.1:${port}`;
+const adminEmail = process.env.INITIAL_ADMIN_EMAIL || 'ci-admin@waves.test';
+const adminPassword = process.env.INITIAL_ADMIN_PASSWORD || 'Waves-CI-Test-Password-2026!';
+let server;
+let serverOutput = '';
+
+async function waitForServer(timeoutMs = 25000) {
+  const started = Date.now();
+  while (Date.now() - started < timeoutMs) {
+    if (server && server.exitCode !== null) {
+      throw new Error(`Backend exited before becoming healthy. Output:\n${serverOutput}`);
+    }
+    try {
+      const response = await fetch(`${baseUrl}/api/health`);
+      if (response.ok) return;
+    } catch (_) {}
+    await new Promise(resolve => setTimeout(resolve, 350));
+  }
+  throw new Error(`Backend did not become healthy. Output:\n${serverOutput}`);
+}
+
+test('PostgreSQL-backed login, CSRF, state persistence and logout', {
+  skip: !process.env.DATABASE_URL && 'Set DATABASE_URL to run the PostgreSQL integration test',
+  timeout: 45000
+}, async t => {
+  server = spawn(process.execPath, ['server.js'], {
+    cwd: backendDir,
+    env: {
+      ...process.env,
+      PORT: String(port),
+      INITIAL_ADMIN_EMAIL: adminEmail,
+      INITIAL_ADMIN_PASSWORD: adminPassword,
+      INITIAL_ADMIN_NAME: 'WAVES CI Admin'
+    },
+    stdio: ['ignore', 'pipe', 'pipe']
+  });
+  server.stdout.on('data', chunk => { serverOutput += chunk.toString(); });
+  server.stderr.on('data', chunk => { serverOutput += chunk.toString(); });
+
+  try {
+    await waitForServer();
+
+    const health = await fetch(`${baseUrl}/api/health`);
+    assert.deepEqual(await health.json(), { ok: true, database: 'postgresql' });
+
+    const unauthorized = await fetch(`${baseUrl}/api/state`);
+    assert.equal(unauthorized.status, 401);
+
+    const login = await fetch(`${baseUrl}/api/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: adminEmail, password: adminPassword })
+    });
+    assert.equal(login.status, 200);
+    const loginData = await login.json();
+    assert.equal(loginData.user.role, 'admin');
+
+    const setCookies = login.headers.getSetCookie();
+    const cookiePairs = setCookies.map(value => value.split(';', 1)[0]);
+    const sessionCookie = cookiePairs.find(value => value.startsWith('waves_session='));
+    const csrfCookie = cookiePairs.find(value => value.startsWith('waves_csrf='));
+    assert.ok(sessionCookie, 'login must set an HttpOnly session cookie');
+    assert.ok(csrfCookie, 'login must set a CSRF cookie');
+    const cookieHeader = [sessionCookie, csrfCookie].join('; ');
+    const csrfToken = decodeURIComponent(csrfCookie.slice('waves_csrf='.length));
+
+    const blockedWrite = await fetch(`${baseUrl}/api/state`, {
+      method: 'POST',
+      headers: { Cookie: cookieHeader, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ articles: [] })
+    });
+    assert.equal(blockedWrite.status, 403, 'writes without CSRF token must be rejected');
+
+    const recordId = `ci-integration-${randomUUID()}`;
+    const firstPayload = { id: recordId, title: 'PostgreSQL integration record', marker: 'first-write' };
+    const write = await fetch(`${baseUrl}/api/state`, {
+      method: 'POST',
+      headers: {
+        Cookie: cookieHeader,
+        'Content-Type': 'application/json',
+        'X-CSRF-Token': csrfToken
+      },
+      body: JSON.stringify({ articles: [firstPayload] })
+    });
+    assert.equal(write.status, 200, await write.text());
+
+    const read = await fetch(`${baseUrl}/api/state`, {
+      headers: { Cookie: cookieHeader }
+    });
+    assert.equal(read.status, 200);
+    const readData = await read.json();
+    assert.equal(readData.hasData, true);
+    assert.ok(readData.state.articles.some(item => item.id === recordId && item.marker === 'first-write'));
+
+    const replacementPayload = { id: recordId, title: 'Updated integration record', marker: 'second-write' };
+    const replacement = await fetch(`${baseUrl}/api/state`, {
+      method: 'POST',
+      headers: {
+        Cookie: cookieHeader,
+        'Content-Type': 'application/json',
+        'X-CSRF-Token': csrfToken
+      },
+      body: JSON.stringify({ articles: [replacementPayload] })
+    });
+    assert.equal(replacement.status, 200, await replacement.text());
+
+    const reread = await fetch(`${baseUrl}/api/state`, {
+      headers: { Cookie: cookieHeader }
+    });
+    const rereadData = await reread.json();
+    const matching = rereadData.state.articles.filter(item => item.id === recordId);
+    assert.equal(matching.length, 1, 'replacing a module must not duplicate its record');
+    assert.equal(matching[0].marker, 'second-write');
+
+    const logout = await fetch(`${baseUrl}/api/auth/logout`, {
+      method: 'POST',
+      headers: { Cookie: cookieHeader, 'X-CSRF-Token': csrfToken }
+    });
+    assert.equal(logout.status, 204);
+
+    const afterLogout = await fetch(`${baseUrl}/api/state`, {
+      headers: { Cookie: cookieHeader }
+    });
+    assert.equal(afterLogout.status, 401);
+  } finally {
+    if (server && server.exitCode === null) {
+      server.kill('SIGTERM');
+      await new Promise(resolve => {
+        const timeout = setTimeout(resolve, 3000);
+        server.once('exit', () => { clearTimeout(timeout); resolve(); });
+      });
+    }
+  }
+});
