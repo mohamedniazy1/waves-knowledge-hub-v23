@@ -114,7 +114,7 @@ button:disabled,.btn:disabled{opacity:.55;cursor:not-allowed}
 <header class="header">
   <button class="mobile-menu" onclick="toggleMobileNav(true)">☰</button>
   <div class="searchbar" onclick="openCommand()"><span>⌕</span><span>ابحث في المعرفة، B2B، النزاعات، الشركاء...</span><kbd>Ctrl K</kbd></div>
-  <div class="header-actions"><div class="status-chip" data-db-status>Connecting...</div>
+  <div class="header-actions"><button class="btn btn-secondary" id="languageToggle" onclick="toggleLanguage()" title="Switch language">EN</button><div class="status-chip" data-db-status>Connecting...</div>
     <div class="status-chip"><span class="dot"></span>SLA <b id="headerSla">--</b></div>
     <button class="action" onclick="showView('notifications')" title="التنبيهات">♢<span id="notifDot" style="color:var(--red);font-size:9px">●</span></button>
     <button class="btn btn-primary" onclick="openModal('article')">＋ مقال جديد</button>
@@ -666,6 +666,84 @@ function exportCSV(){
  state.refunds.forEach(x=>rows.push(["Refund",x.id,x.status,"Finance",""]));
  const csv=rows.map(r=>r.map(v=>`"${String(v??"").replace(/"/g,'""')}"`).join(",")).join("\n");
  const blob=new Blob(["\ufeff"+csv],{type:"text/csv;charset=utf-8"}),a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="waves-v26-export.csv";a.click();URL.revokeObjectURL(a.href);toast("تم تصدير CSV")}
+
+/* =========================
+   V26 BILINGUAL UI LAYER
+========================= */
+const UI_TRANSLATIONS={
+ "Operations":"العمليات","Intelligence":"الذكاء التشغيلي","Finance":"المالية","System":"النظام",
+ "Operations Inbox":"صندوق العمليات","B2B CRM":"إدارة عمليات الشركات","Yacht Intelligence":"ذكاء اليخوت",
+ "Partner Intelligence":"ذكاء الشركاء","Business Intelligence":"ذكاء الأعمال","AI Operations Copilot":"مساعد العمليات الذكي",
+ "Finance & Refunds":"المالية والاستردادات","Audit Log":"سجل التدقيق","Administration":"إدارة النظام",
+ "Active Operations":"العمليات النشطة","SLA At Risk":"حالات SLA المعرضة للخطر","Open Disputes":"النزاعات المفتوحة",
+ "Pending Refunds":"طلبات الاسترداد المعلقة","Revenue at Risk":"الإيرادات المعرضة للخطر","Today's B2B":"حجوزات الشركات اليوم",
+ "SLA Compliance":"الالتزام بـ SLA","Knowledge Articles":"مقالات قاعدة المعرفة","SLA Health":"سلامة SLA",
+ "Operational Load":"حجم العمليات","Escalation Risk":"مخاطر التصعيد","Knowledge Coverage":"تغطية المعرفة",
+ "LIVE DEMO":"عرض تجريبي مباشر","Connecting...":"جارٍ الاتصال...","PostgreSQL Connected":"متصل بـ PostgreSQL",
+ "Local Fallback":"وضع التخزين المحلي","Loading…":"جارٍ التحميل…","Loading date…":"جارٍ تحميل التاريخ…",
+ "Operations / CRM":"العمليات / CRM","OPERATIONS":"العمليات","INTELLIGENCE":"الذكاء التشغيلي",
+ "Open the Inbox":"فتح صندوق العمليات","New Article":"مقال جديد","New B2B Case":"حالة B2B جديدة",
+ "Priority":"الأولوية","Status":"الحالة","Customer / Partner":"العميل / الشريك","Yacht":"اليخت",
+ "Owner":"المسؤول","Action":"الإجراء","Search...":"بحث...","Clear":"مسح","All statuses":"كل الحالات",
+ "All priorities":"كل الأولويات","Published":"منشور","Review":"قيد المراجعة","Draft":"مسودة",
+ "Archived":"مؤرشف","Healthy":"سليم","Critical":"حرج","High":"مرتفع","Medium":"متوسط","Low":"منخفض",
+ "Completed":"مكتمل","Confirmed":"مؤكد","Escalated":"تم التصعيد","Processing":"قيد المعالجة",
+ "Under Investigation":"قيد التحقيق","Waiting Partner":"بانتظار الشريك","Payment Pending":"بانتظار الدفع",
+ "Resolved":"تم الحل","Closed":"مغلق","Requested":"مطلوب","Approved":"تمت الموافقة","Rejected":"مرفوض",
+ "مركز العمليات":"Operations Center","النزاعات والتصعيد":"Disputes & Escalations",
+ "قواعد المعرفة":"Knowledge Base","التنبيهات":"Notifications","مقال جديد":"New Article",
+ "التقارير التفصيلية ↗":"Detailed Reports ↗","صحة العمليات":"Operations Health",
+ "مؤشرات ديناميكية من بيانات النظام التجريبية":"Live indicators from system demo data",
+ "رؤية تشغيلية موحدة للحالات، الحجوزات، الشركاء، المخاطر والموارد المالية.":"Unified operational view of cases, bookings, partners, risks and financial resources.",
+ "أولوية الحالات التي تحتاج إجراء":"Priority cases requiring action","فتح الـ Inbox":"Open Inbox",
+ "مركز العمل اليومي لجميع الحالات التشغيلية.":"Daily workspace for all operational cases.",
+ "مقالات تشغيلية قابلة للبحث والمراجعة والنشر.":"Operational articles for search, review and publishing.",
+ "إدارة دورة الحجز المؤسسي من الطلب حتى الإغلاق.":"Manage the B2B booking lifecycle from request to closure.",
+ "ابحث في المعرفة، B2B، النزاعات، الشركاء...":"Search knowledge, B2B, disputes, partners...",
+ "بحث في المقالات...":"Search articles...","بحث في الحالات...":"Search cases...",
+ "كل الحالات":"All statuses","كل الأولويات":"All priorities","كل التصنيفات":"All categories",
+ "مسح":"Clear","تغيير كلمة المرور":"Change password","طي القائمة":"Collapse menu",
+ "تسجيل الخروج":"Log out","المظهر":"Theme"
+};
+const UI_REVERSE=Object.fromEntries(Object.entries(UI_TRANSLATIONS).map(([a,b])=>[b,a]));
+function currentLanguage(){return document.documentElement.lang==="en"?"en":"ar"}
+function translateValue(value,lang){
+ const map=lang==="en"?UI_REVERSE:UI_TRANSLATIONS;
+ const trimmed=String(value??"").trim();
+ if(!trimmed)return value;
+ const translated=map[trimmed];
+ if(!translated)return value;
+ const lead=String(value).match(/^\\s*/)?.[0]||"",tail=String(value).match(/\\s*$/)?.[0]||"";
+ return lead+translated+tail;
+}
+function translateElement(root,lang){
+ if(root.nodeType===Node.TEXT_NODE){root.nodeValue=translateValue(root.nodeValue,lang);return}
+ if(root.nodeType!==Node.ELEMENT_NODE)return;
+ if(root.matches("script,style,code,pre"))return;
+ for(const attr of ["placeholder","title","aria-label"])if(root.hasAttribute(attr))root.setAttribute(attr,translateValue(root.getAttribute(attr),lang));
+ for(const child of root.childNodes)translateElement(child,lang);
+}
+function applyLanguage(lang,persist=true){
+ lang=lang==="en"?"en":"ar";
+ document.documentElement.lang=lang;
+ document.documentElement.dir=lang==="ar"?"rtl":"ltr";
+ translateElement(document.body,lang);
+ const btn=document.getElementById("languageToggle");
+ if(btn){btn.textContent=lang==="ar"?"EN":"عربي";btn.title=lang==="ar"?"Switch to English":"التبديل إلى العربية"}
+ if(persist){try{localStorage.setItem("waves-ui-language",lang)}catch(e){}}
+ updateOverviewDate();
+}
+function toggleLanguage(){applyLanguage(currentLanguage()==="ar"?"en":"ar")}
+try{
+ const savedLanguage=localStorage.getItem("waves-ui-language");
+ if(savedLanguage==="en"||savedLanguage==="ar")applyLanguage(savedLanguage,false);
+}catch(e){}
+const languageObserver=new MutationObserver(records=>{
+ const lang=currentLanguage();
+ for(const record of records)for(const node of record.addedNodes)translateElement(node,lang);
+});
+languageObserver.observe(document.body,{childList:true,subtree:true});
+
 document.documentElement.dataset.theme=state.theme;
 bootstrapAuth();
 </script>
