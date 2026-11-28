@@ -215,7 +215,7 @@ button:disabled,.btn:disabled{opacity:.55;cursor:not-allowed}
 <section class="view" id="view-admin">
   <div class="page-head"><div><div class="eyebrow">SYSTEM</div><h1 class="page-title">Administration</h1><div class="page-desc">إدارة البيانات التجريبية والإعدادات.</div></div></div>
   <div class="grid3">
-    <div class="panel"><div class="panel-head"><div class="panel-title">Data Management</div></div><div class="panel-body"><div class="stat-list" id="dataStats"></div><div style="display:flex;gap:7px;margin-top:12px"><button class="btn btn-secondary" onclick="exportCSV()">Export CSV</button><button class="btn btn-danger" onclick="resetDemo()">Reset Demo</button></div></div></div>
+    <div class="panel"><div class="panel-head"><div class="panel-title">Data Management</div></div><div class="panel-body"><div class="stat-list" id="dataStats"></div><div style="display:flex;gap:7px;margin-top:12px;flex-wrap:wrap"><button class="btn btn-secondary" onclick="exportCSV()">Export CSV</button><button id="syncLocalBtn" class="btn btn-primary" onclick="syncLocalChanges()" style="display:none">Sync Local Changes</button><button class="btn btn-danger" onclick="resetDemo()">Reset Demo</button></div></div></div>
     <div class="panel"><div class="panel-head"><div class="panel-title">Appearance</div></div><div class="panel-body"><button class="btn btn-secondary" onclick="toggleTheme()">تبديل Light / Dark</button></div></div>
     <div class="panel"><div class="panel-head"><div class="panel-title">Demo Configuration</div></div><div class="panel-body"><div class="stat-list"><div class="stat-item"><span class="stat-name">Mode</span><b class="badge badge-amber">DEMO</b></div><div class="stat-item"><span class="stat-name">SLA threshold</span><b class="stat-value">2 hours</b></div><div class="stat-item"><span class="stat-name">Persistence</span><b class="badge badge-green">localStorage</b></div></div></div></div>
   </div>
@@ -253,6 +253,7 @@ button:disabled,.btn:disabled{opacity:.55;cursor:not-allowed}
    V25 STATE + AUTHENTICATED DATABASE
 ========================= */
 const STORAGE="waves_kh_v25_state";
+const STORAGE_PENDING=`${STORAGE}_pending`;
 const stages=["New Request","Quote Sent","Waiting Confirmation","Confirmed","Payment Pending","Ready for Operation","In Operation","Completed","Post Operation"];
 const state={
   articles:[], b2bCases:[], disputes:[], refunds:[], partners:[], yachts:[],
@@ -339,15 +340,29 @@ function seed(){
 }
 async function save(){
  if(!can('state:write')) return;
+ if(window.__localPending){
+  try{localStorage.setItem(STORAGE,JSON.stringify(state));}catch(_){}
+  updateDbStatus();
+  return;
+ }
  try{
   const res=await fetch('/api/state',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(state)});
   if(res.status===401){endSession();return}
   if(res.status===403){toast('لا تملك صلاحية حفظ التغييرات');return}
-  if(!res.ok) throw new Error('Database save failed');
+  if(!res.ok){
+   if(res.status<500){toast('تعذر حفظ التغييرات؛ تحقق من البيانات');return}
+   throw new Error('Database temporarily unavailable');
+  }
+  localStorage.removeItem(STORAGE_PENDING);
+  window.__localPending=false;
   window.__dbConnected=true; updateDbStatus();
  }catch(e){
-  console.warn('API unavailable, using local fallback:',e);
-  try{localStorage.setItem(STORAGE,JSON.stringify(state));}catch(_){}
+  console.warn('API unavailable, saving local changes:',e);
+  try{
+   localStorage.setItem(STORAGE,JSON.stringify(state));
+   localStorage.setItem(STORAGE_PENDING,'1');
+   window.__localPending=true;
+  }catch(_){toast('تعذر حفظ نسخة محلية من التغييرات')}
   window.__dbConnected=false; updateDbStatus();
  }
 }
@@ -355,24 +370,72 @@ async function load(){
  try{
   const res=await fetch('/api/state');
   if(res.status===401){endSession();return}
+  if(res.status===403){toast('لا تملك صلاحية قراءة البيانات');return}
   if(!res.ok) throw new Error('Database unavailable');
   const data=await res.json();
-  if(data && data.hasData){ Object.assign(state,data.state); window.__dbConnected=true; }
+  const pending=localStorage.getItem(STORAGE_PENDING)==='1';
+  if(pending){
+   const local=JSON.parse(localStorage.getItem(STORAGE)||'null');
+   if(local&&local.b2bCases){
+    Object.assign(state,local);
+    window.__localPending=true;
+    window.__dbConnected=true;
+    toast('توجد تغييرات محلية غير متزامنة؛ راجعها قبل المزامنة');
+   }else{
+    localStorage.removeItem(STORAGE_PENDING);
+    if(data&&data.hasData){Object.assign(state,data.state);window.__dbConnected=true}
+    else{seed();window.__dbConnected=true;await save()}
+   }
+  }else if(data && data.hasData){ Object.assign(state,data.state); window.__dbConnected=true; }
   else { seed(); window.__dbConnected=true; await save(); }
  }catch(e){
   console.warn('API unavailable, loading local fallback:',e);
-  try{const x=JSON.parse(localStorage.getItem(STORAGE));if(x&&x.b2bCases)Object.assign(state,x);else seed()}catch(_){seed()}
+  try{
+   const local=JSON.parse(localStorage.getItem(STORAGE)||'null');
+   if(local&&local.b2bCases){
+    Object.assign(state,local);
+    localStorage.setItem(STORAGE_PENDING,'1');
+    window.__localPending=true;
+   }else seed();
+  }catch(_){seed()}
   window.__dbConnected=false;
  }
  updateDbStatus();
  renderOverview();renderAdmin();
 }
+async function syncLocalChanges(){
+ if(!window.__localPending)return;
+ if(!can('state:write')){toast('لا تملك صلاحية مزامنة التغييرات');return}
+ if(!confirm('سيتم رفع النسخة المحلية الحالية واستبدال بيانات قاعدة البيانات بها. هل راجعت التغييرات وتريد المتابعة؟'))return;
+ try{
+  const res=await fetch('/api/state',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(state)});
+  if(res.status===401){endSession();return}
+  if(res.status===403){toast('لا تملك صلاحية مزامنة البيانات');return}
+  if(!res.ok)throw new Error('Sync failed');
+  localStorage.removeItem(STORAGE_PENDING);
+  window.__localPending=false;
+  window.__dbConnected=true;
+  updateDbStatus();
+  toast('تمت مزامنة التغييرات المحلية بنجاح');
+ }catch(e){
+  console.warn('Local changes remain pending:',e);
+  window.__dbConnected=false;
+  updateDbStatus();
+  toast('تعذرت المزامنة؛ التغييرات المحلية ما زالت محفوظة');
+ }
+}
 function updateDbStatus(){
+ const pending=Boolean(window.__localPending);
  const els=document.querySelectorAll('[data-db-status]');
- els.forEach(el=>{el.textContent=window.__dbConnected?'PostgreSQL Connected':'Local Fallback';el.className='status-chip '+(window.__dbConnected?'':'db-offline')});
+ els.forEach(el=>{
+  el.textContent=pending?'Unsynced Local Changes':window.__dbConnected?'PostgreSQL Connected':'Local Fallback';
+  el.className='status-chip '+(window.__dbConnected&&!pending?'':'db-offline');
+ });
+ const syncButton=document.getElementById('syncLocalBtn');
+ if(syncButton)syncButton.style.display=pending?'inline-flex':'none';
 }
 
-function resetDemo(){if(confirm("إعادة بيانات Demo إلى الحالة الأصلية؟")){localStorage.removeItem(STORAGE);location.reload()}}
+function resetDemo(){if(confirm("إعادة بيانات Demo إلى الحالة الأصلية؟")){localStorage.removeItem(STORAGE);localStorage.removeItem(STORAGE_PENDING);location.reload()}}
 function money(n){return `${Number(n||0).toLocaleString()} KWD`}
 function esc(s){return String(s??"").replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[m]))}
 function badge(status){
