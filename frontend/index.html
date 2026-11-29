@@ -659,7 +659,7 @@ html[dir="ltr"] .event:before{right:auto;left:-21px}
 <section class="view" id="view-analytics">
   <div class="page-head"><div><div class="eyebrow">BUSINESS INTELLIGENCE</div><h1 class="page-title">Business Intelligence</h1><div class="page-desc">تحليلات العمليات، B2B، النزاعات، المالية والمعرفة.</div></div><div style="display:flex;gap:7px"><select id="analyticsRange" class="select" onchange="renderAnalytics()"><option>آخر 30 يوماً</option><option>آخر 7 أيام</option><option>آخر 90 يوماً</option><option>آخر 12 شهراً</option></select><button class="btn btn-secondary" onclick="exportCSV()">Export CSV</button></div></div>
   <div class="kpis" id="analyticsKpis"></div>
-  <div class="chart-grid"><div class="panel"><div class="panel-head"><div class="panel-title">SLA Performance</div></div><div class="chart"><div class="bar-chart" id="slaBars"></div></div></div><div class="panel"><div class="panel-head"><div class="panel-title">توزيع النزاعات</div></div><div class="donut-wrap"><div class="donut"></div><div class="donut-center"><strong id="donutTotal">0</strong><span class="muted" style="font-size:9px">Disputes</span></div></div><div class="legend"><span><i style="background:var(--red)"></i>Refund</span><span><i style="background:var(--primary)"></i>Cancellation</span><span><i style="background:var(--blue)"></i>Payment</span><span><i style="background:var(--green)"></i>Other</span></div></div></div>
+  <div class="chart-grid"><div class="panel"><div class="panel-head"><div><div class="panel-title">Current B2B SLA exposure</div><div class="panel-sub">Distribution of open cases by stored SLA hours — not historical performance.</div></div></div><div class="chart"><div class="bar-chart" id="slaBars"></div></div></div><div class="panel"><div class="panel-head"><div><div class="panel-title">توزيع النزاعات حسب التصنيف</div><div class="panel-sub">Calculated from current dispute records.</div></div></div><div class="donut-wrap"><div class="donut" id="disputeDonut"></div><div class="donut-center"><strong id="donutTotal">0</strong><span class="muted" style="font-size:9px">Disputes</span></div></div><div class="legend" id="disputeLegend"></div></div></div>
   <div class="grid3" style="margin-top:15px"><div class="panel"><div class="panel-head"><div class="panel-title">Partner Performance</div></div><div class="panel-body" id="partnerStats"></div></div><div class="panel"><div class="panel-head"><div class="panel-title">Yacht Utilization</div></div><div class="panel-body" id="yachtStats"></div></div><div class="panel"><div class="panel-head"><div class="panel-title">Knowledge Health</div></div><div class="panel-body" id="kbStats"></div></div></div>
 </section>
 
@@ -1079,14 +1079,62 @@ function advanceRefund(id){const r=state.refunds.find(x=>x.id===id);if(!r)return
    ANALYTICS
 ========================= */
 function renderAnalytics(){
- const m=metrics(),revenue=state.b2bCases.reduce((a,c)=>a+c.price,0);
- document.getElementById("analyticsKpis").innerHTML=[["Revenue",money(revenue)],["SLA",m.compliance+"%"],["Avg Resolution","3.4h"],["Refund Rate",(state.b2bCases.length?Math.round(state.refunds.length/state.b2bCases.length*100):0)+"%"],["B2B Conversion",Math.round(state.b2bCases.filter(c=>c.status==="Confirmed").length/state.b2bCases.length*100)+"%"],["Open Risk",m.risk]].map(x=>`<div class="kpi"><div class="kpi-top"><span>${x[0]}</span><span>◫</span></div><div class="kpi-value">${x[1]}</div><div class="trend">Demo calculation</div></div>`).join("");
- const vals=[94,96,91,98,95,97,99,93,96,98],labs=["Oct","Nov","Dec","Jan","Feb","Mar","Apr","May","Jun","Jul"];
- document.getElementById("slaBars").innerHTML=vals.map((v,i)=>`<div class="chart-col"><div class="chart-bar" style="height:${v}%;background:${v<94?'var(--primary)':'var(--blue)'}"></div><span class="chart-label">${labs[i]}</span></div>`).join("");
- document.getElementById("donutTotal").textContent=state.disputes.length;
- document.getElementById("partnerStats").innerHTML=state.partners.slice(0,6).map(p=>`<div class="health-row"><div class="health-line"><span>${esc(p.name)}</span><b>${p.health}</b></div><div class="progress"><div class="bar ${p.health>=80?'bg-green':p.health>=65?'bg-amber':'bg-red'}" style="width:${p.health}%"></div></div></div>`).join("");
- document.getElementById("yachtStats").innerHTML=state.yachts.slice(0,6).map(y=>`<div class="health-row"><div class="health-line"><span>${esc(y.name)}</span><b>${y.utilization}%</b></div><div class="progress"><div class="bar bg-blue" style="width:${y.utilization}%"></div></div></div>`).join("");
- document.getElementById("kbStats").innerHTML=`<div class="stat-list"><div class="stat-item"><span>Published</span><b>${state.articles.filter(a=>a.status==="Published").length}</b></div><div class="stat-item"><span>Needs Review</span><b>${state.articles.filter(a=>a.status==="Review").length}</b></div><div class="stat-item"><span>Avg Usage</span><b>${Math.round(state.articles.reduce((a,x)=>a+x.usage,0)/state.articles.length)}</b></div></div>`;
+ const cases=Array.isArray(state.b2bCases)?state.b2bCases:[];
+ const disputes=Array.isArray(state.disputes)?state.disputes:[];
+ const refunds=Array.isArray(state.refunds)?state.refunds:[];
+ const partners=Array.isArray(state.partners)?state.partners:[];
+ const yachts=Array.isArray(state.yachts)?state.yachts:[];
+ const articles=Array.isArray(state.articles)?state.articles:[];
+ const openCases=cases.filter(c=>!["Completed","Post Operation"].includes(c.status));
+ const confirmed=cases.filter(c=>c.status==="Confirmed").length;
+ const completedRefunds=refunds.filter(r=>r.status==="Completed").length;
+ const resolvedCases=cases.map(c=>{
+  const created=Date.parse(c.createdAt||c.created||"");
+  const resolved=Date.parse(c.resolvedAt||c.closedAt||c.completedAt||"");
+  return Number.isFinite(created)&&Number.isFinite(resolved)&&resolved>=created?(resolved-created)/3600000:null;
+ }).filter(v=>v!==null);
+ const avgResolution=resolvedCases.length?(resolvedCases.reduce((a,v)=>a+v,0)/resolvedCases.length).toFixed(1)+"h":"N/A";
+ const revenue=cases.reduce((a,c)=>a+(Number(c.price)||0),0);
+ const refundCompletion=refunds.length?Math.round(completedRefunds/refunds.length*100):0;
+ const conversion=cases.length?Math.round(confirmed/cases.length*100):0;
+ const kpis=[
+  ["Recorded B2B Value",money(revenue)],
+  ["SLA Within Threshold",m.compliance+"%"],
+  ["Avg. Resolution",avgResolution],
+  ["Refund Completion",refundCompletion+"%"],
+  ["B2B Confirmed",conversion+"%"],
+  ["Open SLA Risk",m.risk]
+ ];
+ document.getElementById("analyticsKpis").innerHTML=kpis.map(x=>'<div class="kpi"><div class="kpi-top"><span>'+x[0]+'</span><span>◫</span></div><div class="kpi-value">'+x[1]+'</div><div class="trend">Calculated from current records</div></div>').join("");
+
+ const buckets=[
+  {label:"Critical ≤1h",count:openCases.filter(c=>Number(c.slaHours)<=1).length,color:"var(--red)"},
+  {label:"At risk ≤2h",count:openCases.filter(c=>Number(c.slaHours)>1&&Number(c.slaHours)<=2).length,color:"var(--primary)"},
+  {label:"Watch ≤4h",count:openCases.filter(c=>Number(c.slaHours)>2&&Number(c.slaHours)<=4).length,color:"var(--blue)"},
+  {label:"Over 4h",count:openCases.filter(c=>Number(c.slaHours)>4).length,color:"var(--green)"}
+ ];
+ const maxBucket=Math.max(1,...buckets.map(x=>x.count));
+ document.getElementById("slaBars").innerHTML=buckets.map(x=>'<div class="chart-col" title="'+x.label+': '+x.count+'"><div class="chart-bar" style="height:'+Math.max(x.count?4:0,x.count/maxBucket*100)+'%;background:'+x.color+'"></div><span class="chart-label">'+x.label+'</span></div>').join("")||'<div class="empty">No SLA records</div>';
+
+ const categoryCounts={};
+ disputes.forEach(d=>{const key=String(d.category||"Unclassified").trim()||"Unclassified";categoryCounts[key]=(categoryCounts[key]||0)+1});
+ const palette=["var(--red)","var(--primary)","var(--blue)","var(--green)","var(--purple)","var(--cyan)"];
+ const categories=Object.entries(categoryCounts).sort((a,b)=>b[1]-a[1]);
+ const totalDisputes=disputes.length;
+ let cursor=0;
+ const segments=categories.map(([name,count],i)=>{const from=cursor;cursor+=totalDisputes?count/totalDisputes*100:0;return palette[i%palette.length]+" "+from.toFixed(2)+"% "+cursor.toFixed(2)+"%"}).join(",");
+ const donut=document.getElementById("disputeDonut");
+ if(donut)donut.style.background=totalDisputes?"conic-gradient("+segments+")":"var(--hover)";
+ document.getElementById("donutTotal").textContent=totalDisputes;
+ document.getElementById("disputeLegend").innerHTML=categories.slice(0,6).map(([name,count],i)=>'<span><i style="background:'+palette[i%palette.length]+'"></i>'+esc(name)+' ('+count+')</span>').join("")||'<span class="muted">No dispute records</span>';
+
+ document.getElementById("partnerStats").innerHTML=partners.slice(0,6).map(p=>{const health=Math.max(0,Math.min(100,Number(p.health)||0));return '<div class="health-row"><div class="health-line"><span>'+esc(p.name||"Unnamed partner")+'</span><b>'+health+'%</b></div><div class="progress"><div class="bar '+(health>=80?'bg-green':health>=65?'bg-amber':'bg-red')+'" style="width:'+health+'%"></div></div></div>'}).join("")||'<div class="empty">No partner records</div>';
+ document.getElementById("yachtStats").innerHTML=yachts.slice(0,6).map(y=>{const utilization=Math.max(0,Math.min(100,Number(y.utilization)||0));return '<div class="health-row"><div class="health-line"><span>'+esc(y.name||"Unnamed yacht")+'</span><b>'+utilization+'%</b></div><div class="progress"><div class="bar bg-blue" style="width:'+utilization+'%"></div></div></div>'}).join("")||'<div class="empty">No yacht records</div>';
+ const published=articles.filter(a=>a.status==="Published").length;
+ const needsReview=articles.filter(a=>a.status==="Review").length;
+ const usageValues=articles.map(a=>Number(a.usage)).filter(Number.isFinite);
+ const avgUsage=usageValues.length?Math.round(usageValues.reduce((a,v)=>a+v,0)/usageValues.length):"N/A";
+ document.getElementById("kbStats").innerHTML='<div class="stat-list"><div class="stat-item"><span>Published</span><b>'+published+'</b></div><div class="stat-item"><span>Needs Review</span><b>'+needsReview+'</b></div><div class="stat-item"><span>Avg Usage</span><b>'+avgUsage+'</b></div></div>';
 }
 
 /* =========================
