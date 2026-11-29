@@ -1170,10 +1170,10 @@ function translateValue(value,lang){
  return output;
 }
 function translateElement(root,lang){
- if(root.nodeType===Node.TEXT_NODE){root.nodeValue=translateValue(root.nodeValue,lang);return}
+ if(root.nodeType===Node.TEXT_NODE){const next=translateValue(root.nodeValue,lang);if(next!==root.nodeValue)root.nodeValue=next;return}
  if(root.nodeType!==Node.ELEMENT_NODE)return;
  if(root.matches("script,style,code,pre,textarea,[contenteditable=true]"))return;
- for(const attr of ["placeholder","title","aria-label"])if(root.hasAttribute(attr))root.setAttribute(attr,translateValue(root.getAttribute(attr),lang));
+ for(const attr of ["placeholder","title","aria-label"])if(root.hasAttribute(attr)){const current=root.getAttribute(attr),next=translateValue(current,lang);if(next!==current)root.setAttribute(attr,next);}
  if(root.matches('input[type="button"],input[type="submit"],input[type="reset"]'))root.value=translateValue(root.value,lang);
  for(const child of root.childNodes)translateElement(child,lang);
 }
