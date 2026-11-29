@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
-<meta name="description" content="Waves Knowledge Hub V27 - Secure Enterprise Operations Platform">
-<title>WAVES KNOWLEDGE HUB V27</title>
+<meta name="description" content="Waves Knowledge Hub V28 - Secure Enterprise Operations Platform">
+<title>WAVES KNOWLEDGE HUB V28</title>
 <style>
 :root{
   --bg:#f5f7fb;--surface:#fff;--surface2:#f8fafc;--hover:#f1f5f9;--text:#172033;
@@ -152,6 +152,138 @@ button:disabled,.btn:disabled{opacity:.55;cursor:not-allowed}
   .auth-form{padding:27px 12px 20px;gap:15px}
   .auth-form::before{font-size:21px}
   .auth-help{padding:14px 12px 8px}
+}
+
+
+/* =========================
+   V28 FULL APPLICATION DESIGN
+   Visual layer only — preserves existing app logic
+========================= */
+:root{
+ --primary:#0e7490;--primary2:#0f766e;
+ --shadow:0 12px 32px rgba(15,35,55,.065);--radius:17px;
+}
+[data-theme="dark"]{
+ --primary:#22b8c8;--primary2:#14b8a6;
+ --shadow:0 14px 36px rgba(0,0,0,.24)
+}
+body{background:var(--bg)}
+.app{background:var(--bg)}
+.sidebar{
+ background:linear-gradient(165deg,#09243a 0%,#0b3048 58%,#0b3c49 100%);
+ border-left:1px solid rgba(255,255,255,.08);color:#e8f2f8;
+ box-shadow:-12px 0 35px rgba(8,28,45,.08)
+}
+.brand{height:82px;border-bottom:1px solid rgba(255,255,255,.1);padding:17px}
+.logo{
+ background:linear-gradient(145deg,#0e7490,#14b8a6);color:white;
+ border:1px solid rgba(255,255,255,.2);border-radius:14px;
+ box-shadow:0 8px 20px rgba(0,0,0,.16)
+}
+.brand-title{color:#f4fbff;font-size:12px;letter-spacing:.55px}
+.brand-sub{color:#a9c2d1}
+.nav{padding:16px 12px}
+.group{margin-bottom:23px}
+.group-title{color:#7fa4b8;letter-spacing:1.1px;padding:0 12px 9px}
+.nav-item{
+ color:#c2d5df;border-radius:11px;padding:11px 13px;
+ font-size:11px;margin:3px 0;transition:background .18s,color .18s,transform .18s
+}
+.nav-item:hover{background:rgba(255,255,255,.09);color:white;transform:translateX(-2px)}
+.nav-item.active{
+ color:#fff;background:linear-gradient(100deg,rgba(20,184,166,.28),rgba(14,116,144,.22));
+ box-shadow:inset -3px 0 #5eead4;border:1px solid rgba(94,234,212,.12)
+}
+.nav-item.active .icon{color:#5eead4}
+.profile{border-top:1px solid rgba(255,255,255,.1);padding:15px}
+.avatar{background:linear-gradient(145deg,#0e7490,#14b8a6);color:white}
+.profile-name{color:#f4fbff}.profile-role{color:#9bb7c7}
+.main{background:var(--bg)}
+.header{
+ min-height:72px;height:72px;background:var(--surface);
+ border-bottom:1px solid var(--border);padding:0 26px;
+ box-shadow:0 3px 14px rgba(15,35,55,.025)
+}
+.searchbar{border-radius:13px;background:var(--bg);min-height:42px}
+.searchbar:focus-within{border-color:var(--primary);box-shadow:0 0 0 3px rgba(14,116,144,.1)}
+.status-chip{border-radius:11px}
+.content{padding:27px 28px 36px}
+.page-head{align-items:center;margin-bottom:23px}
+.eyebrow{color:var(--primary);font-size:9px;letter-spacing:1.25px;font-weight:900}
+.page-title{font-size:26px;letter-spacing:-.55px;margin:6px 0;color:var(--text)}
+.page-desc{font-size:11px;line-height:1.8;color:var(--text2)}
+.kpis{gap:15px;margin-bottom:21px}
+.kpi{
+ border-radius:17px;padding:19px;border:1px solid var(--border);
+ box-shadow:var(--shadow);position:relative;overflow:hidden
+}
+.kpi::after{
+ content:"";position:absolute;width:90px;height:90px;border-radius:50%;
+ background:rgba(14,116,144,.045);left:-30px;bottom:-45px;pointer-events:none
+}
+.kpi:hover{transform:translateY(-3px);border-color:rgba(14,116,144,.28)}
+.kpi-top{font-size:10px}
+.kpi-value{font-size:28px;letter-spacing:-.6px}
+.panel{
+ border-radius:17px;box-shadow:var(--shadow);
+ border-color:var(--border)
+}
+.panel-head{padding:17px 19px}
+.panel-title{font-size:12px}
+.panel-sub{font-size:9px;line-height:1.6}
+.panel-body{padding:18px}
+.grid2,.grid3,.chart-grid{gap:17px}
+.toolbar{border-radius:14px;padding:14px;box-shadow:0 5px 18px rgba(15,35,55,.025)}
+.input,.select,.textarea{
+ border-radius:11px;min-height:40px;padding:10px 12px;
+ transition:border-color .18s,box-shadow .18s
+}
+.input:focus,.select:focus,.textarea:focus{
+ border-color:var(--primary);box-shadow:0 0 0 3px rgba(14,116,144,.1)
+}
+.btn{
+ border-radius:11px;min-height:39px;padding:9px 14px;
+ transition:transform .16s,box-shadow .16s,filter .16s
+}
+.btn:hover{transform:translateY(-1px)}
+.btn-primary{
+ background:linear-gradient(105deg,#0e7490,#0f766e);color:#fff;
+ box-shadow:0 6px 15px rgba(14,116,144,.17)
+}
+.btn-primary:hover{filter:brightness(1.08);box-shadow:0 8px 20px rgba(14,116,144,.22)}
+.btn-secondary{background:var(--surface);border:1px solid var(--border)}
+.table{border-collapse:separate;border-spacing:0}
+.table th{font-size:9px;letter-spacing:.2px;padding:14px 13px}
+.table td{padding:14px 13px;line-height:1.6}
+.table tbody tr:last-child td{border-bottom:0}
+.table tbody tr:hover td{background:rgba(14,116,144,.045)}
+.badge{border-radius:999px;padding:5px 9px}
+.insight,.case-card,.stage,.metric{border-radius:14px}
+.case-card{padding:13px}
+.case-card:hover{border-color:rgba(14,116,144,.45);box-shadow:0 8px 22px rgba(15,35,55,.08)}
+.stage{padding:11px}
+.modal{border-radius:20px}
+.drawer{border-radius:20px 0 0 20px}
+.toast{border-radius:13px}
+@media(max-width:1100px){
+ .content{padding:21px}
+ .header{padding:0 18px}
+}
+@media(max-width:760px){
+ .sidebar{border-radius:0 0 0 18px}
+ .header{min-height:64px;height:64px;padding:0 12px}
+ .content{padding:17px 13px 26px}
+ .page-title{font-size:22px}
+ .kpis{gap:10px}
+ .kpi{padding:14px;border-radius:14px}
+ .kpi-value{font-size:23px}
+ .panel{border-radius:15px}
+ .panel-head{padding:14px}
+ .panel-body{padding:14px}
+ .toolbar{padding:10px}
+}
+@media(prefers-reduced-motion:reduce){
+ .nav-item,.kpi,.btn,.case-card{transition:none!important}
 }
 
 </style>
@@ -321,7 +453,7 @@ button:disabled,.btn:disabled{opacity:.55;cursor:not-allowed}
 <div class="toast" id="toast"></div>
 <div class="auth-screen" id="authScreen">
   <form class="auth-card" id="loginForm">
-    <div class="auth-brand"><div class="auth-logo">≈</div><div><div class="auth-title">Waves Knowledge Hub</div><div class="auth-sub">V27 · تجربة دخول جديدة</div></div></div>
+    <div class="auth-brand"><div class="auth-logo">≈</div><div><div class="auth-title">Waves Knowledge Hub</div><div class="auth-sub">V28 · تجربة دخول جديدة</div></div></div>
     <div class="auth-form"><label>البريد الإلكتروني<input id="loginEmail" type="email" autocomplete="username" required></label><label>كلمة المرور<input id="loginPassword" type="password" autocomplete="current-password" required></label><div class="auth-error" id="authError"></div><button class="btn btn-primary" type="submit" id="loginButton">تسجيل الدخول</button></div>
     <div class="auth-help">يتم تحديد الميزات المتاحة وفق دور المستخدم. اطلب من مسؤول النظام إنشاء حسابك أو تزويدك ببيانات الدخول.</div>
   </form>
