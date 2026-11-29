@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
-<meta name="description" content="Waves Knowledge Hub V29 - Bilingual Luxury Corporate Operations Platform">
-<title>WAVES KNOWLEDGE HUB V29</title>
+<meta name="description" content="Waves Knowledge Hub V30 - Modern Enterprise Operations Platform">
+<title>WAVES KNOWLEDGE HUB V30</title>
 <style>
 :root{
   --bg:#f5f7fb;--surface:#fff;--surface2:#f8fafc;--hover:#f1f5f9;--text:#172033;
@@ -391,6 +391,131 @@ html[dir="ltr"] .chart-label{right:50%}
 }
 @media(prefers-reduced-motion:reduce){.nav-item,.kpi,.btn,.case-card{transition:none!important}}
 
+
+/* =========================
+   V30 MODERN ENTERPRISE REDESIGN
+   Visual-only layer — existing workflows, API and data remain unchanged
+========================= */
+:root{
+ --bg:#f3f7fa;--surface:#ffffff;--surface2:#f7fafc;--hover:#edf4f7;
+ --text:#142b3d;--text2:#526b7b;--muted:#8799a6;--border:#e1eaf0;
+ --primary:#0b9294;--primary2:#087b80;--blue:#3478c8;--cyan:#20a6aa;
+ --green:#159b76;--red:#df5b61;--purple:#8067c8;
+ --shadow:0 10px 28px rgba(20,48,66,.055);--radius:16px;
+}
+[data-theme="dark"]{
+ --bg:#0b1722;--surface:#112434;--surface2:#172d3e;--hover:#20394b;
+ --text:#eef5f8;--text2:#b3c4ce;--muted:#849aa8;--border:#294353;
+ --primary:#35c0b5;--primary2:#25a9a3;--blue:#6da8ed;--cyan:#48c5cb;
+ --green:#3bc49a;--red:#ff777d;--purple:#b19be9;
+ --shadow:0 12px 32px rgba(0,0,0,.2);
+}
+html,body{font-family:Inter,"Segoe UI",Tahoma,Arial,sans-serif}
+body{background:var(--bg);color:var(--text)}
+.app{background:var(--bg)}
+.sidebar{
+ width:270px;background:linear-gradient(165deg,#102638 0%,#12364a 58%,#10424b 100%);
+ border:0;border-inline-end:1px solid rgba(255,255,255,.08);
+ box-shadow:8px 0 30px rgba(10,32,48,.09)
+}
+.brand{height:78px;padding:15px 17px;border-bottom:1px solid rgba(255,255,255,.1)}
+.logo{width:42px;height:42px;border-radius:13px;background:linear-gradient(145deg,#45c7bc,#0b9294);color:#082b38;border:0;box-shadow:0 7px 18px rgba(0,0,0,.16)}
+.brand-title{font-size:11px;letter-spacing:1px;color:#f4fbfd}
+.brand-sub{font-size:9px;color:#a9c4ce}
+.group{margin-bottom:21px}
+.group-title{font-size:9px;color:#86aab7;letter-spacing:1.15px;padding:0 12px 8px}
+.nav{padding:15px 12px}
+.nav-item{min-height:40px;margin:3px 0;padding:10px 12px;border-radius:10px;color:#c1d3dc;font-size:11px;text-align:start}
+.nav-item:hover{background:rgba(255,255,255,.075);color:#fff;transform:translateX(-1px)}
+.nav-item.active{color:#71e0d4;background:linear-gradient(100deg,rgba(39,190,177,.2),rgba(39,190,177,.055));border:1px solid rgba(92,220,207,.12);box-shadow:inset -3px 0 #48cbbd}
+.nav-item.active .icon{color:#69dfd2}
+.profile{padding:13px;border-top:1px solid rgba(255,255,255,.1)}
+.profile-name{color:#f4fbfd}.profile-role{color:#a9c4ce}
+.avatar{background:linear-gradient(145deg,#2ab7ad,#147c83);color:#fff}
+.main{background:var(--bg)}
+.header{height:70px;min-height:70px;padding:0 24px;background:var(--surface);border-bottom:1px solid var(--border);box-shadow:0 3px 15px rgba(18,47,64,.025)}
+.searchbar{max-width:520px;min-height:42px;border-radius:12px;background:var(--surface2);border-color:var(--border);color:var(--text2)}
+.searchbar:hover{border-color:var(--primary)}
+.searchbar kbd{border-radius:6px;background:var(--surface);color:var(--muted)}
+.header-actions{gap:8px}
+#languageToggle{min-width:58px;border-color:rgba(11,146,148,.35);color:var(--primary2);font-weight:900}
+.status-chip{background:var(--surface2);border-color:var(--border);border-radius:10px}
+.content{padding:25px 27px 34px}
+.page-head{margin-bottom:21px;align-items:center}
+.eyebrow{font-size:9px;color:var(--primary);letter-spacing:1.15px;font-weight:900}
+.page-title{font-size:25px;letter-spacing:-.45px;margin:5px 0;color:var(--text)}
+.page-desc{font-size:11px;line-height:1.85;color:var(--text2)}
+.kpis{gap:13px;margin-bottom:18px}
+.kpi{padding:18px;border-radius:15px;border:1px solid var(--border);background:var(--surface);box-shadow:var(--shadow)}
+.kpi:before{content:"";position:absolute;inset:0 0 auto;height:3px;background:linear-gradient(90deg,var(--primary),rgba(11,146,148,0))}
+.kpi:after{background:color-mix(in srgb,var(--primary) 5%,transparent)}
+.kpi:hover{transform:translateY(-2px);border-color:color-mix(in srgb,var(--primary) 35%,var(--border))}
+.kpi-top{font-size:10px;color:var(--text2)}
+.kpi-value{font-size:27px;color:var(--text)}
+.kpi-icon{color:var(--primary)}
+.panel,.toolbar,.metric,.stage{border:1px solid var(--border);border-radius:15px;box-shadow:var(--shadow);background:var(--surface)}
+.panel-head{padding:15px 17px;background:linear-gradient(110deg,var(--surface),var(--surface2));border-bottom:1px solid var(--border)}
+.panel-title{font-size:12px;color:var(--text)}
+.panel-sub{font-size:9px;color:var(--muted);line-height:1.7}
+.panel-body{padding:17px}
+.grid2,.grid3,.chart-grid{gap:15px}
+.toolbar{padding:12px;margin-bottom:12px}
+.input,.select,.textarea{min-height:39px;padding:9px 11px;border-radius:10px;background:var(--surface2);border-color:var(--border);color:var(--text)}
+.input:focus,.select:focus,.textarea:focus{border-color:var(--primary);box-shadow:0 0 0 3px color-mix(in srgb,var(--primary) 13%,transparent)}
+.btn{min-height:37px;padding:9px 13px;border-radius:10px;font-size:10px}
+.btn-primary{background:linear-gradient(110deg,#119b9b,#087b80);color:#fff;box-shadow:0 5px 13px rgba(8,123,128,.16)}
+.btn-primary:hover{filter:brightness(1.07);box-shadow:0 7px 17px rgba(8,123,128,.2)}
+.btn-secondary{background:var(--surface);color:var(--text);border-color:var(--border)}
+.btn-blue{background:#3478c8;color:white}
+.table{border-collapse:separate;border-spacing:0}
+.table th{background:var(--surface2);color:var(--muted);font-size:9px;letter-spacing:.25px;padding:13px 12px}
+.table td{padding:13px 12px;font-size:10px;color:var(--text);line-height:1.65}
+.table tbody tr:hover td{background:color-mix(in srgb,var(--primary) 5%,var(--surface))}
+.table tbody tr:last-child td{border-bottom:0}
+.badge{border-radius:7px;padding:5px 8px}
+.badge-green{background:color-mix(in srgb,var(--green) 12%,transparent);color:var(--green)}
+.badge-red{background:color-mix(in srgb,var(--red) 12%,transparent);color:var(--red)}
+.badge-amber{background:rgba(217,160,64,.13);color:#a97820}
+.badge-blue{background:color-mix(in srgb,var(--blue) 12%,transparent);color:var(--blue)}
+.case-card{border-radius:11px;border-color:var(--border);background:var(--surface)}
+.case-card:hover{border-color:var(--primary);box-shadow:0 7px 20px rgba(15,50,65,.08)}
+.stage{background:var(--surface2);padding:10px}
+.insight{background:var(--surface2);border-color:var(--border)}
+.modal{border-radius:18px;border-color:var(--border)}
+.modal-head,.drawer-head{background:var(--surface2);border-color:var(--border)}
+.drawer{border-radius:0;border-color:var(--border)}
+.toast{border-radius:10px}
+.auth-screen{background:radial-gradient(ellipse at 16% 15%,rgba(50,195,184,.2),transparent 36%),radial-gradient(ellipse at 85% 85%,rgba(47,120,200,.17),transparent 35%),linear-gradient(135deg,#0a1d2d,#123b4b 62%,#10515a)}
+.auth-card{border-radius:22px}
+.auth-brand{background:radial-gradient(circle at 18% 15%,rgba(255,255,255,.17),transparent 30%),linear-gradient(145deg,#10394e,#0d8588 62%,#126b70)}
+.auth-logo{background:linear-gradient(145deg,#52d1c4,#149a9b);color:#092d3b}
+.auth-form .btn-primary{background:linear-gradient(110deg,#119b9b,#087b80)}
+html[dir="rtl"] .nav-item.active{box-shadow:inset -3px 0 #48cbbd}
+html[dir="ltr"] .nav-item.active{box-shadow:inset 3px 0 #48cbbd}
+html[dir="rtl"] .nav-item{text-align:right}
+html[dir="ltr"] .nav-item{text-align:left}
+html[dir="ltr"] .header-actions{margin-left:auto;margin-right:0}
+html[dir="ltr"] .searchbar kbd{margin-left:auto;margin-right:0}
+html[dir="ltr"] .drawer{left:0;right:auto;transform:translateX(-110%);border-left:0;border-right:1px solid var(--border)}
+html[dir="ltr"] .drawer.open{transform:none}
+html[dir="ltr"] .timeline{border-right:0;border-left:2px solid var(--border);padding-right:0;padding-left:15px}
+html[dir="ltr"] .event:before{right:auto;left:-21px}
+@media(max-width:1100px){.content{padding:21px}.header{padding-inline:18px}.sidebar{width:250px}}
+@media(max-width:760px){
+ .sidebar{right:0;left:auto;border-radius:0 0 0 16px}
+ html[dir="ltr"] .sidebar{left:0;right:auto;border-radius:0 0 16px 0}
+ .header{height:64px;min-height:64px;padding-inline:12px}
+ .content{padding:16px 13px 25px}
+ .page-title{font-size:21px}
+ .kpis{gap:9px}
+ .kpi{padding:13px;border-radius:13px}
+ .kpi-value{font-size:22px}
+ .panel{border-radius:14px}
+ .panel-head,.panel-body{padding:13px}
+ .toolbar{padding:9px}
+}
+@media(prefers-reduced-motion:reduce){.nav-item,.kpi,.btn,.case-card{transition:none!important}}
+
 </style>
 </head>
 <body>
@@ -399,7 +524,7 @@ html[dir="ltr"] .chart-label{right:50%}
 <aside class="sidebar" id="sidebar">
   <div class="brand">
     <div class="logo">≈</div>
-    <div class="brand-text"><div class="brand-title">WAVES KNOWLEDGE HUB</div><div class="brand-sub">V29 • Bilingual Operations</div></div>
+    <div class="brand-text"><div class="brand-title">WAVES KNOWLEDGE HUB</div><div class="brand-sub">V30 • Enterprise Operations</div></div>
     <button class="action" onclick="toggleSidebar()" title="طي القائمة">☰</button>
   </div>
   <nav class="nav">
@@ -1120,6 +1245,7 @@ const UI_REVERSE=Object.fromEntries(Object.entries(UI_TRANSLATIONS).map(([a,b])=
 function currentLanguage(){return document.documentElement.lang==="en"?"en":"ar"}
 // Translate complete phrases and known words inside mixed text nodes.
 const UI_EXTRA_TRANSLATIONS={
+ "Enterprise Operations":"عمليات مؤسسية متكاملة","Operations Center":"مركز العمليات","V30":"الإصدار 30",
  "Dashboard":"لوحة التحكم","Overview":"نظرة عامة","Inbox":"صندوق الوارد","Knowledge Base":"قاعدة المعرفة",
  "Articles":"المقالات","Cases":"الحالات","Partners":"الشركاء","Customers":"العملاء","Bookings":"الحجوزات",
  "Refunds":"المبالغ المستردة","Disputes":"النزاعات","Reports":"التقارير","Analytics":"التحليلات",
@@ -1163,7 +1289,7 @@ function translateValue(value,lang){
  const keys=Object.keys(map).sort((a,b)=>b.length-a.length);
  let output=original;
  for(const key of keys){
-  const escaped=key.replace(/[.*+?^${}()|[\]\\]/g,"\\ for(const key of keys)output=output.split(key).join(map[key]);");
+  const escaped=key.replace(/[.*+?^${}()|[\]\\]/g,"\\$&");
   const pattern=new RegExp("(^|[^\\p{L}\\p{N}])"+escaped+"(?=$|[^\\p{L}\\p{N}])","gu");
   output=output.replace(pattern,(match,prefix)=>prefix+map[key]);
  }
