@@ -63,6 +63,23 @@ npm start
 
 Then open `http://localhost:3000`.
 
+## Railway deployment — PostgreSQL connection
+
+The API must receive a PostgreSQL connection URL from the Railway database service. The application deliberately refuses to fall back to `localhost:5432` in production.
+
+1. In the Railway project, confirm that a PostgreSQL service exists and is running.
+2. Open the **API application service** (the service running `node server.js`) → **Variables**.
+3. Add a variable named `DATABASE_URL` with a Railway reference to the PostgreSQL service's `DATABASE_URL`, for example:
+
+```text
+${{Postgres.DATABASE_URL}}
+```
+
+Replace `Postgres` with the exact name of your PostgreSQL service if it is named differently. Use the internal service reference, not `localhost` and not a URL copied from the frontend.
+4. Save the variable and redeploy the API service. Keep the existing PostgreSQL service and its volume; do not delete or recreate the database.
+
+The startup log should report `Connecting to PostgreSQL host: <database-host>` and then `Waves Knowledge Hub V30 running on port ...`. If `DATABASE_URL` is missing or invalid, startup now stops with an explicit configuration error instead of attempting localhost.
+
 ## Important production note
 
 Do not put PostgreSQL credentials inside the frontend. Credentials stay in the backend `.env` / server environment.
