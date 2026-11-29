@@ -1079,7 +1079,6 @@ function advanceRefund(id){const r=state.refunds.find(x=>x.id===id);if(!r)return
    ANALYTICS
 ========================= */
 function renderAnalytics(){
- const m=metrics();
  const cases=Array.isArray(state.b2bCases)?state.b2bCases:[];
  const disputes=Array.isArray(state.disputes)?state.disputes:[];
  const refunds=Array.isArray(state.refunds)?state.refunds:[];
@@ -1087,6 +1086,11 @@ function renderAnalytics(){
  const yachts=Array.isArray(state.yachts)?state.yachts:[];
  const articles=Array.isArray(state.articles)?state.articles:[];
  const openCases=cases.filter(c=>!["Completed","Post Operation"].includes(c.status));
+ const hasSla=c=>c.slaHours!==null&&c.slaHours!==undefined&&c.slaHours!==""&&Number.isFinite(Number(c.slaHours));
+ const knownSlaCases=cases.filter(hasSla);
+ const slaWithin=knownSlaCases.filter(c=>Number(c.slaHours)>2).length;
+ const openSlaRisk=openCases.filter(c=>hasSla(c)&&Number(c.slaHours)<=2).length;
+ const slaCompliance=knownSlaCases.length?Math.round(slaWithin/knownSlaCases.length*100):"N/A";
  const confirmed=cases.filter(c=>c.status==="Confirmed").length;
  const completedRefunds=refunds.filter(r=>r.status==="Completed").length;
  const resolvedCases=cases.map(c=>{
@@ -1100,20 +1104,20 @@ function renderAnalytics(){
  const conversion=cases.length?Math.round(confirmed/cases.length*100):0;
  const kpis=[
   ["Recorded B2B Value",money(revenue)],
-  ["SLA Within Threshold",m.compliance+"%"],
+  ["SLA Within Threshold",slaCompliance==="N/A"?slaCompliance:slaCompliance+"%"],
   ["Avg. Resolution",avgResolution],
   ["Refund Completion",refundCompletion+"%"],
   ["B2B Confirmed",conversion+"%"],
-  ["Open SLA Risk",m.risk]
+  ["Open SLA Risk",openSlaRisk]
  ];
  document.getElementById("analyticsKpis").innerHTML=kpis.map(x=>'<div class="kpi"><div class="kpi-top"><span>'+x[0]+'</span><span>◫</span></div><div class="kpi-value">'+x[1]+'</div><div class="trend">Calculated from current records</div></div>').join("");
 
  const buckets=[
-  {label:"Critical ≤1h",count:openCases.filter(c=>Number(c.slaHours)<=1).length,color:"var(--red)"},
-  {label:"At risk ≤2h",count:openCases.filter(c=>Number(c.slaHours)>1&&Number(c.slaHours)<=2).length,color:"var(--primary)"},
-  {label:"Watch ≤4h",count:openCases.filter(c=>Number(c.slaHours)>2&&Number(c.slaHours)<=4).length,color:"var(--blue)"},
-  {label:"Over 4h",count:openCases.filter(c=>Number(c.slaHours)>4).length,color:"var(--green)"},
-  {label:"No SLA value",count:openCases.filter(c=>c.slaHours===null||c.slaHours===undefined||c.slaHours===""||!Number.isFinite(Number(c.slaHours))).length,color:"var(--muted)"}
+  {label:"Critical ≤1h",count:openCases.filter(c=>hasSla(c)&&Number(c.slaHours)<=1).length,color:"var(--red)"},
+  {label:"At risk ≤2h",count:openCases.filter(c=>hasSla(c)&&Number(c.slaHours)>1&&Number(c.slaHours)<=2).length,color:"var(--primary)"},
+  {label:"Watch ≤4h",count:openCases.filter(c=>hasSla(c)&&Number(c.slaHours)>2&&Number(c.slaHours)<=4).length,color:"var(--blue)"},
+  {label:"Over 4h",count:openCases.filter(c=>hasSla(c)&&Number(c.slaHours)>4).length,color:"var(--green)"},
+  {label:"No SLA value",count:openCases.filter(c=>!hasSla(c)).length,color:"var(--muted)"}
  ];
  const maxBucket=Math.max(1,...buckets.map(x=>x.count));
  document.getElementById("slaBars").innerHTML=openCases.length?buckets.map(x=>'<div class="chart-col" title="'+x.label+': '+x.count+'"><div class="chart-bar" style="height:'+Math.max(x.count?4:0,x.count/maxBucket*100)+'%;background:'+x.color+'"></div><span class="chart-label">'+x.label+'</span></div>').join(""):'<div class="empty">No open B2B records</div>';
