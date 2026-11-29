@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
-<meta name="description" content="Waves Knowledge Hub V26 - Secure Enterprise Operations Platform">
-<title>WAVES KNOWLEDGE HUB V26</title>
+<meta name="description" content="Waves Knowledge Hub V27 - Secure Enterprise Operations Platform">
+<title>WAVES KNOWLEDGE HUB V27</title>
 <style>
 :root{
   --bg:#f5f7fb;--surface:#fff;--surface2:#f8fafc;--hover:#f1f5f9;--text:#172033;
@@ -72,6 +72,87 @@ button:disabled,.btn:disabled{opacity:.55;cursor:not-allowed}
 @media(max-width:760px){.header{min-height:64px;height:auto}.searchbar{min-width:0}.content{padding-bottom:24px}.page-head{align-items:stretch}.page-head>.btn,.page-head>div:last-child{align-self:flex-start}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
 @media print{.sidebar,.header,.toolbar,.btn,.actions,.modal-backdrop,.drawer-backdrop{display:none!important}.app,.main{height:auto;overflow:visible}.content{overflow:visible;padding:0}.view{display:none!important}.view.active{display:block!important}.panel,.kpi{box-shadow:none;break-inside:avoid}}
+
+
+/* =========================
+   V27 LOGIN EXPERIENCE
+========================= */
+.auth-screen{
+  overflow:auto;
+  background:
+    radial-gradient(ellipse at 18% 18%,rgba(14,165,233,.24),transparent 38%),
+    radial-gradient(ellipse at 85% 82%,rgba(20,184,166,.18),transparent 34%),
+    linear-gradient(135deg,#071426 0%,#0b2540 52%,#102f43 100%);
+}
+.auth-screen::before,.auth-screen::after{
+  content:"";position:fixed;border:1px solid rgba(255,255,255,.09);
+  border-radius:50%;pointer-events:none
+}
+.auth-screen::before{width:440px;height:440px;top:-220px;right:-100px}
+.auth-screen::after{width:620px;height:620px;bottom:-390px;left:-180px}
+.auth-card{
+  position:relative;z-index:1;width:min(940px,100%);min-height:540px;
+  padding:18px;background:#fff;border:1px solid rgba(255,255,255,.35);
+  border-radius:26px;box-shadow:0 35px 100px rgba(0,0,0,.38);
+  display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr auto;
+  grid-template-areas:"brand form" "help form";gap:0 18px;overflow:hidden
+}
+.auth-brand{
+  grid-area:brand;position:relative;align-self:stretch;min-height:360px;
+  margin:0;padding:38px 30px;border-radius:18px;
+  background:
+    radial-gradient(circle at 18% 15%,rgba(255,255,255,.18),transparent 30%),
+    linear-gradient(145deg,#0b3852,#0e7490 58%,#0f766e);
+  color:#fff;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:18px
+}
+.auth-brand::after{
+  content:"";position:absolute;width:230px;height:230px;border:1px solid rgba(255,255,255,.16);
+  border-radius:50%;right:-80px;bottom:-90px;box-shadow:0 0 0 24px rgba(255,255,255,.035),0 0 0 52px rgba(255,255,255,.025)
+}
+.auth-logo{
+  width:58px;height:58px;border-radius:18px;background:rgba(255,255,255,.16);
+  border:1px solid rgba(255,255,255,.28);color:#fff;font-size:34px;
+  box-shadow:0 10px 25px rgba(0,0,0,.12)
+}
+.auth-title{font-size:23px;line-height:1.35;letter-spacing:-.5px;color:#fff}
+.auth-sub{font-size:12px;color:rgba(255,255,255,.76);margin-top:7px}
+.auth-brand::before{
+  content:"SECURE • ORGANIZED • CONNECTED";position:absolute;left:30px;bottom:34px;
+  color:rgba(255,255,255,.68);font-size:9px;font-weight:800;letter-spacing:1.6px
+}
+.auth-form{
+  grid-area:form;align-self:center;padding:30px 28px;gap:18px
+}
+.auth-form::before{
+  content:"مرحباً بعودتك";display:block;color:#12263d;font-size:23px;font-weight:950;margin-bottom:2px
+}
+.auth-form label{display:block;color:#34465d;font-size:12px;font-weight:850}
+.auth-form input{
+  display:block;margin-top:8px;padding:14px 13px;border:1px solid #dbe3ed;
+  border-radius:11px;background:#f8fafc;color:#14243a;font-size:13px;
+  outline:none;transition:border-color .2s,box-shadow .2s,background .2s
+}
+.auth-form input:focus{border-color:#0e7490;background:#fff;box-shadow:0 0 0 4px rgba(14,116,144,.12)}
+.auth-form .btn{width:100%;min-height:46px;border-radius:11px;font-size:13px;font-weight:900}
+.auth-form .btn-primary{background:linear-gradient(100deg,#0e7490,#0f766e);box-shadow:0 8px 18px rgba(14,116,144,.2)}
+.auth-form .btn-primary:hover{filter:brightness(1.06);transform:translateY(-1px)}
+.auth-help{
+  grid-area:help;align-self:end;margin:0;padding:18px 28px 15px;color:#78879a;
+  font-size:10px;line-height:1.9;border-top:1px solid #edf1f5
+}
+@media(max-width:700px){
+  .auth-screen{place-items:center;padding:14px}
+  .auth-card{width:min(440px,100%);min-height:0;padding:12px;border-radius:21px;
+    grid-template-columns:1fr;grid-template-rows:auto auto auto;
+    grid-template-areas:"brand" "form" "help";gap:0}
+  .auth-brand{min-height:155px;padding:22px;border-radius:14px;gap:10px}
+  .auth-logo{width:46px;height:46px;border-radius:14px;font-size:27px}
+  .auth-title{font-size:19px}
+  .auth-brand::before{left:22px;bottom:18px;font-size:8px}
+  .auth-form{padding:27px 12px 20px;gap:15px}
+  .auth-form::before{font-size:21px}
+  .auth-help{padding:14px 12px 8px}
+}
 
 </style>
 </head>
@@ -240,7 +321,7 @@ button:disabled,.btn:disabled{opacity:.55;cursor:not-allowed}
 <div class="toast" id="toast"></div>
 <div class="auth-screen" id="authScreen">
   <form class="auth-card" id="loginForm">
-    <div class="auth-brand"><div class="auth-logo">≈</div><div><div class="auth-title">Waves Knowledge Hub</div><div class="auth-sub">V26 · تسجيل دخول آمن</div></div></div>
+    <div class="auth-brand"><div class="auth-logo">≈</div><div><div class="auth-title">Waves Knowledge Hub</div><div class="auth-sub">V27 · تجربة دخول جديدة</div></div></div>
     <div class="auth-form"><label>البريد الإلكتروني<input id="loginEmail" type="email" autocomplete="username" required></label><label>كلمة المرور<input id="loginPassword" type="password" autocomplete="current-password" required></label><div class="auth-error" id="authError"></div><button class="btn btn-primary" type="submit" id="loginButton">تسجيل الدخول</button></div>
     <div class="auth-help">يتم تحديد الميزات المتاحة وفق دور المستخدم. اطلب من مسؤول النظام إنشاء حسابك أو تزويدك ببيانات الدخول.</div>
   </form>
