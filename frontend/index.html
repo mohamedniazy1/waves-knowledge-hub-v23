@@ -1118,20 +1118,59 @@ const UI_TRANSLATIONS={
 };
 const UI_REVERSE=Object.fromEntries(Object.entries(UI_TRANSLATIONS).map(([a,b])=>[b,a]));
 function currentLanguage(){return document.documentElement.lang==="en"?"en":"ar"}
+// Translate complete phrases and known words inside mixed text nodes.
+const UI_EXTRA_TRANSLATIONS={
+ "Dashboard":"لوحة التحكم","Overview":"نظرة عامة","Inbox":"صندوق الوارد","Knowledge Base":"قاعدة المعرفة",
+ "Articles":"المقالات","Cases":"الحالات","Partners":"الشركاء","Customers":"العملاء","Bookings":"الحجوزات",
+ "Refunds":"المبالغ المستردة","Disputes":"النزاعات","Reports":"التقارير","Analytics":"التحليلات",
+ "Notifications":"الإشعارات","Settings":"الإعدادات","Security":"الأمان","Users":"المستخدمون",
+ "User":"المستخدم","Email":"البريد الإلكتروني","Password":"كلمة المرور","Name":"الاسم","Role":"الدور",
+ "Date":"التاريخ","Time":"الوقت","Amount":"المبلغ","Reason":"السبب","Category":"التصنيف",
+ "Description":"الوصف","Notes":"ملاحظات","Details":"التفاصيل","Search":"بحث","Filter":"تصفية",
+ "All":"الكل","New":"جديد","Create":"إنشاء","Save":"حفظ","Cancel":"إلغاء","Close":"إغلاق",
+ "Edit":"تعديل","Delete":"حذف","View":"عرض","Open":"فتح","Export":"تصدير","Refresh":"تحديث",
+ "Loading":"جارٍ التحميل","No data":"لا توجد بيانات","No results":"لا توجد نتائج",
+ "Pending":"معلق","In Progress":"قيد التنفيذ","In progress":"قيد التنفيذ","Active":"نشط",
+ "Inactive":"غير نشط","Completed":"مكتمل","Approved":"تمت الموافقة","Rejected":"مرفوض",
+ "Customer":"العميل","Partner":"الشريك","Owner":"المسؤول","Priority":"الأولوية","Status":"الحالة",
+ "High":"مرتفع","Medium":"متوسط","Low":"منخفض","Critical":"حرج","Today":"اليوم",
+ "Yesterday":"أمس","This week":"هذا الأسبوع","This month":"هذا الشهر",
+ "Welcome":"مرحبًا","Log in":"تسجيل الدخول","Login":"تسجيل الدخول","Log out":"تسجيل الخروج",
+ "Sign in":"تسجيل الدخول","Change password":"تغيير كلمة المرور","Confirm password":"تأكيد كلمة المرور",
+ "System":"النظام","Operations":"العمليات","Finance":"المالية","Intelligence":"الذكاء التشغيلي",
+ "Quick actions":"إجراءات سريعة","Recent activity":"النشاط الأخير","Team members":"أعضاء الفريق",
+ "System status":"حالة النظام","Last updated":"آخر تحديث","Created at":"تاريخ الإنشاء",
+ "Updated at":"تاريخ التحديث","Search...":"بحث...","Search cases...":"بحث في الحالات...",
+ "Search articles...":"بحث في المقالات...","All statuses":"كل الحالات","All priorities":"كل الأولويات",
+ "Select":"اختر","Select an option":"اختر خيارًا","Required":"مطلوب","Optional":"اختياري",
+ "English":"الإنجليزية","Arabic":"العربية","Language":"اللغة","Theme":"المظهر","Light":"فاتح","Dark":"داكن",
+ "الكل":"All","جديد":"New","حفظ":"Save","إلغاء":"Cancel","تعديل":"Edit","حذف":"Delete",
+ "عرض":"View","فتح":"Open","بحث":"Search","تصفية":"Filter","التاريخ":"Date","الوصف":"Description",
+ "ملاحظات":"Notes","التفاصيل":"Details","الاسم":"Name","البريد الإلكتروني":"Email",
+ "كلمة المرور":"Password","المستخدمون":"Users","الإعدادات":"Settings","الأمان":"Security",
+ "لوحة التحكم":"Dashboard","نظرة عامة":"Overview","قاعدة المعرفة":"Knowledge Base",
+ "صندوق الوارد":"Inbox","المقالات":"Articles","الحالات":"Cases","الشركاء":"Partners",
+ "العملاء":"Customers","النزاعات":"Disputes","التقارير":"Reports","التحليلات":"Analytics",
+ "الإشعارات":"Notifications","المبالغ المستردة":"Refunds","قيد التنفيذ":"In Progress",
+ "معلق":"Pending","نشط":"Active","غير نشط":"Inactive","اليوم":"Today","أمس":"Yesterday"
+};
+const UI_ALL_TRANSLATIONS={...UI_TRANSLATIONS,...UI_EXTRA_TRANSLATIONS};
+const UI_ALL_REVERSE=Object.fromEntries(Object.entries(UI_ALL_TRANSLATIONS).map(([en,ar])=>[ar,en]));
 function translateValue(value,lang){
- const map=lang==="en"?UI_REVERSE:UI_TRANSLATIONS;
- const trimmed=String(value??"").trim();
- if(!trimmed)return value;
- const translated=map[trimmed];
- if(!translated)return value;
- const lead=String(value).match(/^\s*/)?.[0]||"",tail=String(value).match(/\s*$/)?.[0]||"";
- return lead+translated+tail;
+ const original=String(value??"");
+ if(!original.trim())return value;
+ const map=lang==="en"?UI_ALL_REVERSE:UI_ALL_TRANSLATIONS;
+ const keys=Object.keys(map).sort((a,b)=>b.length-a.length);
+ let output=original;
+ for(const key of keys)output=output.split(key).join(map[key]);
+ return output;
 }
 function translateElement(root,lang){
  if(root.nodeType===Node.TEXT_NODE){root.nodeValue=translateValue(root.nodeValue,lang);return}
  if(root.nodeType!==Node.ELEMENT_NODE)return;
- if(root.matches("script,style,code,pre"))return;
+ if(root.matches("script,style,code,pre,textarea,[contenteditable=true]"))return;
  for(const attr of ["placeholder","title","aria-label"])if(root.hasAttribute(attr))root.setAttribute(attr,translateValue(root.getAttribute(attr),lang));
+ if(root.matches('input[type="button"],input[type="submit"],input[type="reset"]'))root.value=translateValue(root.value,lang);
  for(const child of root.childNodes)translateElement(child,lang);
 }
 function applyLanguage(lang,persist=true){
@@ -1151,9 +1190,12 @@ try{
 }catch(e){}
 const languageObserver=new MutationObserver(records=>{
  const lang=currentLanguage();
- for(const record of records)for(const node of record.addedNodes)translateElement(node,lang);
+ for(const record of records){
+  if(record.type==="characterData")translateElement(record.target,lang);
+  for(const node of record.addedNodes)translateElement(node,lang);
+ }
 });
-languageObserver.observe(document.body,{childList:true,subtree:true});
+languageObserver.observe(document.body,{childList:true,subtree:true,characterData:true});
 
 document.documentElement.dataset.theme=state.theme;
 bootstrapAuth();
