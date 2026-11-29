@@ -1,8 +1,11 @@
-# Waves Knowledge Hub V25 — Secure PostgreSQL Edition
+# Waves Knowledge Hub V30 — Enterprise Operations Platform
 
-V25 adds authenticated access control to the V23 full-stack application:
+V30 preserves the secure V25 full-stack foundation and adds a redesigned operations interface plus task and SLA workspaces:
 
-- Frontend: existing V25 UI
+- Frontend: responsive bilingual V30 interface with light/dark themes
+- Operations workspace: overview, inbox, B2B CRM, disputes, knowledge, yachts, partners, refunds, analytics, notifications, audit and administration
+- Task management: creates and tracks tasks using the existing `tasks` JSONB module; supports assignee, priority, due date, status, filters and retained cancellation history
+- SLA watchlist: surfaces open B2B records using the currently stored `slaHours` field; it is a stored-value monitor, not yet a wall-clock SLA timer
 - Backend: Node.js + Express
 - Database: PostgreSQL
 - Persistence: all operational modules are stored as JSONB records in PostgreSQL
@@ -14,6 +17,21 @@ V25 adds authenticated access control to the V23 full-stack application:
 - Roles: `admin` (all access), `editor` (read/write operations), `viewer` (read-only)
 - Administration: an administrator can create accounts, change other users’ roles, or enable/disable their access from **Administration → Users & Access**. Changes revoke that user’s active sessions.
 - Account recovery: administrators can issue a temporary password for another user from **Users & Access**; the target user’s existing sessions are immediately revoked.
+
+## Data and feature boundaries
+
+- The V30 task workspace reuses the existing `state.tasks` collection; it does not add tables or require a database migration.
+- The B2B SLA panel uses existing case fields and existing role checks. Accurate elapsed-time SLA timers, notification scheduling, and escalation automation require explicit due-time and event-history design before implementation.
+- Demo seed records are illustrative. Do not treat seeded KPI values or sample records as verified business performance.
+- New write controls check the existing `state:write` permission; viewer accounts remain read-only.
+
+## Roadmap
+
+1. Replace demo analytics with transparent calculations over real operational records.
+2. Add auditable SLA due-time policies and scheduled notifications.
+3. Expand task assignment, comments, attachments and activity history without weakening role enforcement.
+4. Add marine maintenance and reservation workflows after confirming operational data requirements.
+5. Improve knowledge search and retrieval before introducing any external AI service or sending company data outside the platform.
 
 ## Fastest setup with Docker
 
