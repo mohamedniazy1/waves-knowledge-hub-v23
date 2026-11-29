@@ -531,6 +531,7 @@ html[dir="ltr"] .event:before{right:auto;left:-21px}
     <div class="group"><div class="group-title">Operations</div>
       <button class="nav-item active" data-view="overview"><span class="icon">⌂</span><span class="nav-label">مركز العمليات</span></button>
       <button class="nav-item" data-view="inbox"><span class="icon">⚡</span><span class="nav-label">Operations Inbox</span></button>
+      <button class="nav-item" data-view="tasks"><span class="icon">☑</span><span class="nav-label">Tasks & SLA Control</span></button>
       <button class="nav-item" data-view="b2b"><span class="icon">▣</span><span class="nav-label">B2B CRM</span></button>
       <button class="nav-item" data-view="disputes"><span class="icon">⚖</span><span class="nav-label">النزاعات والتصعيد</span></button>
     </div>
@@ -582,6 +583,32 @@ html[dir="ltr"] .event:before{right:auto;left:-21px}
   <div class="toolbar"><input id="inboxSearch" class="input search-input" placeholder="ابحث برقم الحالة، العميل، الشريك، اليخت..." oninput="renderInbox()"><select id="inboxStatus" class="select" onchange="renderInbox()"><option value="">كل الحالات</option><option>SLA Risk</option><option>Waiting Partner</option><option>Payment Pending</option><option>Escalated</option><option>Confirmed</option></select><select id="inboxPriority" class="select" onchange="renderInbox()"><option value="">كل الأولويات</option><option>Critical</option><option>High</option><option>Medium</option><option>Low</option></select><button class="btn btn-secondary" onclick="clearFilters('inbox')">مسح</button></div>
   <div class="panel"><div class="table-wrap"><table class="table"><thead><tr><th>الأولوية</th><th>الحالة</th><th>العميل / الشريك</th><th>اليخت</th><th>SLA</th><th>المسؤول</th><th>الإجراء</th></tr></thead><tbody id="inboxTable"></tbody></table></div></div>
 </section>
+
+
+ <!-- TASKS & SLA CONTROL -->
+ <section class="view" id="view-tasks">
+  <div class="page-head"><div><div class="eyebrow">WORKFORCE / SERVICE LEVEL</div><h1 class="page-title">Tasks & SLA Control</h1><div class="page-desc">إدارة مهام الفريق ومراقبة مخاطر اتفاقيات مستوى الخدمة من بيانات التشغيل الحالية.</div></div><button class="btn btn-secondary" onclick="renderTasks()">تحديث البيانات ↻</button></div>
+  <div class="kpis" id="taskKpis"></div>
+  <div class="panel" style="margin-bottom:15px">
+   <div class="panel-head"><div><div class="panel-title">Create a task</div><div class="panel-sub">تُحفظ المهام في وحدة Tasks الحالية دون إنشاء جداول جديدة.</div></div></div>
+   <div class="panel-body"><div class="toolbar" style="margin:0;display:grid;grid-template-columns:minmax(180px,2fr) minmax(130px,1fr) minmax(130px,1fr) minmax(130px,1fr) auto;gap:8px">
+    <input id="taskTitleInput" class="input" placeholder="عنوان المهمة..." maxlength="140">
+    <input id="taskAssigneeInput" class="input" placeholder="المسؤول..." maxlength="80">
+    <select id="taskPriorityInput" class="select"><option>Medium</option><option>High</option><option>Critical</option><option>Low</option></select>
+    <input id="taskDueInput" class="input" type="date" aria-label="Due date">
+    <button class="btn btn-primary" onclick="createTask()">＋ إضافة مهمة</button>
+   </div></div>
+  </div>
+  <div class="panel" style="margin-bottom:15px">
+   <div class="panel-head"><div><div class="panel-title">Team task board</div><div class="panel-sub">ابحث وفلتر المهام، وحدث حالتها مع الاحتفاظ بسجل التغييرات.</div></div><span class="badge badge-blue" id="taskCountBadge">0 tasks</span></div>
+   <div class="toolbar"><input id="taskSearch" class="input search-input" placeholder="ابحث في المهام أو المسؤول..." oninput="renderTaskTable()"><select id="taskStatusFilter" class="select" onchange="renderTaskTable()"><option value="">كل الحالات</option><option>Open</option><option>In Progress</option><option>Blocked</option><option>Completed</option><option>Cancelled</option></select><select id="taskPriorityFilter" class="select" onchange="renderTaskTable()"><option value="">كل الأولويات</option><option>Critical</option><option>High</option><option>Medium</option><option>Low</option></select></div>
+   <div class="table-wrap"><table class="table"><thead><tr><th>المهمة</th><th>المسؤول</th><th>الأولوية</th><th>تاريخ الاستحقاق</th><th>الحالة</th><th>الإجراء</th></tr></thead><tbody id="tasksTable"></tbody></table></div>
+  </div>
+  <div class="panel">
+   <div class="panel-head"><div><div class="panel-title">Live SLA watchlist</div><div class="panel-sub">مراقبة الحالات المفتوحة حسب قيمة SLA المتاحة في سجل B2B الحالي.</div></div><span class="badge badge-amber">Operational watch</span></div>
+   <div class="table-wrap"><table class="table"><thead><tr><th>Case</th><th>Customer / Partner</th><th>Priority</th><th>Remaining SLA</th><th>Risk</th><th></th></tr></thead><tbody id="slaWatchTable"></tbody></table></div>
+  </div>
+ </section>
 
 <!-- KNOWLEDGE -->
 <section class="view" id="view-knowledge">
@@ -912,6 +939,7 @@ function showView(view){
 function renderAll(view){
   if(view==="overview")renderOverview();
   if(view==="inbox")renderInbox();
+  if(view==="tasks")renderTasks();
   if(view==="knowledge")renderKnowledge();
   if(view==="b2b")renderB2B();
   if(view==="disputes")renderDisputes();
@@ -1078,6 +1106,79 @@ function copilotAnswer(q){
  if(q.includes("شريك")||low.includes("partner")){const p=[...state.partners].sort((a,b)=>b.cancelRate-a.cancelRate)[0];return `<b>Partner Risk</b><br>أعلى cancellation rate في بيانات Demo: <b>${esc(p.name)}</b> بنسبة <b>${p.cancelRate}%</b>.<br>Health Score: <b>${p.health}/100</b>.<br><br><b>الإجراء:</b> افتح Partner Intelligence للتحليل التفصيلي.`}
  if(q.includes("يخت")||low.includes("yacht")){const y=[...state.yachts].sort((a,b)=>a.utilization-b.utilization)[0];return `<b>Yacht Intelligence</b><br>أقل استخدام حالياً: <b>${esc(y.name)}</b> عند <b>${y.utilization}%</b>.<br><br><b>الإجراء:</b> راجع الطلب، الحجوزات وB2B demand.`}
  return `<b>تحليل V25</b><br>الحالات النشطة: <b>${m.open}</b> • SLA Risk: <b>${m.risk}</b> • Open Disputes: <b>${m.disputes}</b> • Pending Refunds: <b>${m.refunds}</b>.<br><br>جرّب: "ما هي الحالات الحرجة؟" أو "ما أكثر أسباب النزاعات؟" أو "ما إجمالي refunds المعلقة؟"`;
+}
+
+
+/* =========================
+   TASK MANAGEMENT / SLA CONTROL
+   Reuses existing state.tasks and state.b2bCases records.
+========================= */
+function taskPriorityRank(value){return ({Critical:4,High:3,Medium:2,Low:1})[value]||2}
+function taskDateLabel(value){if(!value)return "—";const d=new Date(value+"T00:00:00");return Number.isNaN(d.getTime())?esc(value):d.toLocaleDateString(currentLanguage()==="ar"?"ar-EG":"en-GB")}
+function renderTasks(){
+ const tasks=Array.isArray(state.tasks)?state.tasks:[];
+ const active=tasks.filter(t=>!["Completed","Cancelled"].includes(t.status));
+ const overdue=active.filter(t=>t.dueDate&&t.dueDate<todayISO()).length;
+ const critical=active.filter(t=>t.priority==="Critical").length;
+ const done=tasks.filter(t=>t.status==="Completed").length;
+ const kpis=[["Total Tasks",tasks.length,"☑"],["Active",active.length,"◷"],["Overdue",overdue,"⚠"],["Critical",critical,"!"],["Completed",done,"✓"]];
+ document.getElementById("taskKpis").innerHTML=kpis.map((x,i)=>'<div class="kpi"><div class="kpi-top"><span>'+x[0]+'</span><span>'+x[2]+'</span></div><div class="kpi-value">'+x[1]+'</div><div class="trend">'+(i===2&&overdue?"Requires attention":"Live task records")+'</div></div>').join("");
+ renderTaskTable();
+ const cases=(Array.isArray(state.b2bCases)?state.b2bCases:[]).filter(x=>!["Completed","Post Operation"].includes(x.status));
+ const sorted=cases.slice().sort((a,b)=>(Number(a.slaHours)||0)-(Number(b.slaHours)||0));
+ document.getElementById("slaWatchTable").innerHTML=sorted.map(x=>{
+  const hrs=Number(x.slaHours)||0;
+  const risk=hrs<=1?"Critical":hrs<=2?"At Risk":hrs<=4?"Watch":"On Track";
+  return '<tr><td><b>'+esc(x.id)+'</b></td><td>'+esc(x.customer||"—")+'<br><span class="muted">'+esc(x.partner||"")+'</span></td><td>'+badge(x.priority||"Medium")+'</td><td class="mono">'+hrs.toFixed(1)+'h</td><td>'+badge(risk)+'</td><td><button class="action" onclick="openCase(\''+esc(x.id)+'\')">↗</button></td></tr>';
+ }).join("")||'<tr><td colspan="6"><div class="empty">لا توجد حالات B2B مفتوحة.</div></td></tr>';
+}
+function renderTaskTable(){
+ const q=(document.getElementById("taskSearch")?.value||"").trim().toLowerCase();
+ const status=document.getElementById("taskStatusFilter")?.value||"";
+ const priority=document.getElementById("taskPriorityFilter")?.value||"";
+ const arr=(Array.isArray(state.tasks)?state.tasks:[]).filter(t=>
+  (!q||[t.id,t.title,t.assigned,t.notes].some(v=>String(v||"").toLowerCase().includes(q)))&&
+  (!status||t.status===status)&&(!priority||(t.priority||"Medium")===priority)
+ ).sort((a,b)=>taskPriorityRank(b.priority)-taskPriorityRank(a.priority));
+ const badgeEl=document.getElementById("taskCountBadge");if(badgeEl)badgeEl.textContent=arr.length+" tasks";
+ const body=document.getElementById("tasksTable");if(!body)return;
+ body.innerHTML=arr.map(t=>{
+  const overdue=t.dueDate&&t.dueDate<todayISO()&&!["Completed","Cancelled"].includes(t.status);
+  const statuses=["Open","In Progress","Blocked","Completed","Cancelled"];
+  const opts=statuses.map(s=>'<option value="'+s+'" '+(t.status===s?"selected":"")+'>'+s+'</option>').join("");
+  return '<tr><td><b>'+esc(t.title||"Untitled task")+'</b><br><span class="muted mono">'+esc(t.id)+'</span></td><td>'+esc(t.assigned||"Unassigned")+'</td><td>'+badge(t.priority||"Medium")+'</td><td>'+taskDateLabel(t.dueDate)+(overdue?'<br>'+badge("Overdue"):"")+'</td><td><select class="select" style="min-width:120px" onchange="updateTaskStatus(\''+esc(t.id)+'\',this.value)">'+opts+'</select></td><td><button class="action" title="Cancel task" onclick="cancelTask(\''+esc(t.id)+'\')" '+(["Completed","Cancelled"].includes(t.status)?"disabled":"")+'>×</button></td></tr>';
+ }).join("")||'<tr><td colspan="6"><div class="empty">لا توجد مهام مطابقة للفلاتر.</div></td></tr>';
+}
+function createTask(){
+ if(!can("state:write"))return toast("لا تملك صلاحية إنشاء المهام");
+ const title=document.getElementById("taskTitleInput").value.trim();
+ const assigned=document.getElementById("taskAssigneeInput").value.trim();
+ const priority=document.getElementById("taskPriorityInput").value;
+ const dueDate=document.getElementById("taskDueInput").value;
+ if(!title)return toast("أدخل عنوان المهمة أولاً");
+ const id="TSK-"+Date.now().toString(36).toUpperCase();
+ state.tasks=Array.isArray(state.tasks)?state.tasks:[];
+ state.tasks.unshift({id,title,assigned:assigned||"Unassigned",priority,dueDate,status:"Open",createdAt:new Date().toISOString()});
+ document.getElementById("taskTitleInput").value="";
+ document.getElementById("taskAssigneeInput").value="";
+ document.getElementById("taskDueInput").value="";
+ log("Created","Tasks",id,title);
+ renderTasks();toast("تم إنشاء المهمة وحفظها");
+}
+function updateTaskStatus(id,status){
+ if(!can("state:write"))return toast("لا تملك صلاحية تحديث المهام");
+ const t=(state.tasks||[]).find(x=>String(x.id)===String(id));if(!t)return;
+ if(!["Open","In Progress","Blocked","Completed","Cancelled"].includes(status))return;
+ t.status=status;t.updatedAt=new Date().toISOString();
+ log("Updated","Tasks",id,"Status → "+status);
+ renderTasks();
+}
+function cancelTask(id){
+ if(!can("state:write"))return toast("لا تملك صلاحية تحديث المهام");
+ const t=(state.tasks||[]).find(x=>String(x.id)===String(id));if(!t||["Completed","Cancelled"].includes(t.status))return;
+ t.status="Cancelled";t.updatedAt=new Date().toISOString();
+ log("Cancelled","Tasks",id,"Task cancelled; record retained");
+ renderTasks();toast("تم إلغاء المهمة مع الاحتفاظ بسجلها");
 }
 
 /* =========================
