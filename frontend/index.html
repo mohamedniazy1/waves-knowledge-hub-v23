@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
-<meta name="description" content="Waves Knowledge Hub V30 - Modern Enterprise Operations Platform">
-<title>WAVES KNOWLEDGE HUB V30</title>
+<meta name="description" content="Waves Knowledge Hub V31 - Task Operations & Reporting">
+<title>WAVES KNOWLEDGE HUB V31</title>
 <style>
 :root{
   --bg:#f5f7fb;--surface:#fff;--surface2:#f8fafc;--hover:#f1f5f9;--text:#172033;
@@ -525,7 +525,7 @@ html[dir="ltr"] .event:before{right:auto;left:-21px}
 <aside class="sidebar" id="sidebar">
   <div class="brand">
     <div class="logo">≈</div>
-    <div class="brand-text"><div class="brand-title">WAVES KNOWLEDGE HUB</div><div class="brand-sub">V30 • Enterprise Operations</div></div>
+    <div class="brand-text"><div class="brand-title">WAVES KNOWLEDGE HUB</div><div class="brand-sub">V31 • Enterprise Operations</div></div>
     <button class="action" onclick="toggleSidebar()" title="طي القائمة">☰</button>
   </div>
   <nav class="nav">
@@ -711,7 +711,7 @@ html[dir="ltr"] .event:before{right:auto;left:-21px}
 <div class="toast" id="toast"></div>
 <div class="auth-screen" id="authScreen">
   <form class="auth-card" id="loginForm">
-    <div class="auth-brand"><div class="auth-logo">≈</div><div><div class="auth-title">Waves Knowledge Hub</div><div class="auth-sub">V28 · تجربة دخول جديدة</div></div></div>
+    <div class="auth-brand"><div class="auth-logo">≈</div><div><div class="auth-title">Waves Knowledge Hub</div><div class="auth-sub">V31 · Secure Sign In</div></div></div>
     <div class="auth-form"><label>البريد الإلكتروني<input id="loginEmail" type="email" autocomplete="username" required></label><label>كلمة المرور<input id="loginPassword" type="password" autocomplete="current-password" required></label><div class="auth-error" id="authError"></div><button class="btn btn-primary" type="submit" id="loginButton">تسجيل الدخول</button></div>
     <div class="auth-help">يتم تحديد الميزات المتاحة وفق دور المستخدم. اطلب من مسؤول النظام إنشاء حسابك أو تزويدك ببيانات الدخول.</div>
   </form>
@@ -1320,7 +1320,7 @@ function closeDrawer(){document.getElementById("drawerBackdrop").classList.remov
    COMMAND PALETTE
 ========================= */
 const commands=[
- ["فتح مركز العمليات","overview"],["فتح Operations Inbox","inbox"],["فتح Knowledge Base","knowledge"],["فتح B2B CRM","b2b"],["فتح Disputes","disputes"],["فتح Yacht Intelligence","yachts"],["فتح Partner Intelligence","partners"],["فتح Analytics","analytics"],["فتح Copilot","copilot"],["فتح Finance & Refunds","refunds"],["فتح Notifications","notifications"],["فتح Audit Log","audit"],["فتح Administration","admin"]
+ ["فتح مركز العمليات","overview"],["فتح مركز المهام","tasks"],["فتح Operations Inbox","inbox"],["فتح Knowledge Base","knowledge"],["فتح B2B CRM","b2b"],["فتح Disputes","disputes"],["فتح Yacht Intelligence","yachts"],["فتح Partner Intelligence","partners"],["فتح Analytics","analytics"],["فتح Copilot","copilot"],["فتح Finance & Refunds","refunds"],["فتح Notifications","notifications"],["فتح Audit Log","audit"],["فتح Administration","admin"]
 ];
 function openCommand(){document.getElementById("command").classList.add("open");document.getElementById("commandInput").value="";renderCommands();setTimeout(()=>document.getElementById("commandInput").focus(),50)}
 function closeCommand(){document.getElementById("command").classList.remove("open")}
@@ -1332,12 +1332,13 @@ function clearFilters(type){if(type==="inbox"){inboxSearch.value="";inboxStatus.
    EXPORT
 ========================= */
 function exportCSV(){
- const rows=[["Module","ID","Status","Owner","Date"]];
- state.b2bCases.forEach(x=>rows.push(["B2B",x.id,x.status,x.assigned,x.date]));
- state.disputes.forEach(x=>rows.push(["Dispute",x.id,x.status,x.owner,x.created]));
- state.refunds.forEach(x=>rows.push(["Refund",x.id,x.status,"Finance",""]));
+ const rows=[["Module","ID","Summary","Status","Priority","Owner","Date","Amount"]];
+ state.b2bCases.forEach(x=>rows.push(["B2B",x.id,[x.customer,x.partner].filter(Boolean).join(" / "),x.status,x.priority,x.assigned,x.date,x.price]));
+ state.disputes.forEach(x=>rows.push(["Dispute",x.id,[x.customer,x.category].filter(Boolean).join(" / "),x.status,x.severity,x.owner,x.created,x.impact]));
+ state.refunds.forEach(x=>rows.push(["Refund",x.id,[x.booking,x.customer,x.reason].filter(Boolean).join(" / "),x.status,"","Finance","",x.amount]));
+ (Array.isArray(state.tasks)?state.tasks:[]).forEach(x=>rows.push(["Task",x.id,x.title,x.status,x.priority,x.assigned,x.dueDate,""]));
  const csv=rows.map(r=>r.map(v=>`"${String(v??"").replace(/"/g,'""')}"`).join(",")).join("\n");
- const blob=new Blob(["\ufeff"+csv],{type:"text/csv;charset=utf-8"}),a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="waves-v26-export.csv";a.click();URL.revokeObjectURL(a.href);toast("تم تصدير CSV")}
+ const blob=new Blob(["\ufeff"+csv],{type:"text/csv;charset=utf-8"}),a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="waves-v31-operations-export.csv";a.click();URL.revokeObjectURL(a.href);toast("تم تصدير سجلات العمليات والمهام CSV")}
 
 /* =========================
    V26 BILINGUAL UI LAYER
@@ -1415,7 +1416,7 @@ const UI_EXTRA_TRANSLATIONS={
  "No open B2B records":"لا توجد حالات B2B مفتوحة","No dispute records":"لا توجد نزاعات",
  "No partner records":"لا يوجد شركاء","No yacht records":"لا توجد يخوت",
  "Unclassified":"غير مصنف","Unnamed partner":"شريك بدون اسم","Unnamed yacht":"يخت بدون اسم",
- "Enterprise Operations":"عمليات مؤسسية متكاملة","Operations Center":"مركز العمليات","V30":"الإصدار 30",
+ "Enterprise Operations":"عمليات مؤسسية متكاملة","Operations Center":"مركز العمليات","V30":"الإصدار 30","V31":"الإصدار 31",
  "Dashboard":"لوحة التحكم","Overview":"نظرة عامة","Inbox":"صندوق الوارد","Knowledge Base":"قاعدة المعرفة",
  "Articles":"المقالات","Cases":"الحالات","Partners":"الشركاء","Customers":"العملاء","Bookings":"الحجوزات",
  "Refunds":"المبالغ المستردة","Disputes":"النزاعات","Reports":"التقارير","Analytics":"التحليلات",
