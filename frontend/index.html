@@ -657,7 +657,7 @@ html[dir="ltr"] .event:before{right:auto;left:-21px}
 
 <!-- ANALYTICS -->
 <section class="view" id="view-analytics">
-  <div class="page-head"><div><div class="eyebrow">BUSINESS INTELLIGENCE</div><h1 class="page-title">Business Intelligence</h1><div class="page-desc">تحليلات العمليات، B2B، النزاعات، المالية والمعرفة.</div></div><div style="display:flex;gap:7px"><select id="analyticsRange" class="select" onchange="renderAnalytics()"><option>آخر 30 يوماً</option><option>آخر 7 أيام</option><option>آخر 90 يوماً</option><option>آخر 12 شهراً</option></select><button class="btn btn-secondary" onclick="exportCSV()">Export CSV</button></div></div>
+  <div class="page-head"><div><div class="eyebrow">BUSINESS INTELLIGENCE</div><h1 class="page-title">Business Intelligence</h1><div class="page-desc">تحليلات العمليات، B2B، النزاعات، المالية والمعرفة.</div></div><button class="btn btn-secondary" onclick="exportCSV()">Export CSV</button></div>
   <div class="kpis" id="analyticsKpis"></div>
   <div class="chart-grid"><div class="panel"><div class="panel-head"><div><div class="panel-title">Current B2B SLA exposure</div><div class="panel-sub">Distribution of open cases by stored SLA hours — not historical performance.</div></div></div><div class="chart"><div class="bar-chart" id="slaBars"></div></div></div><div class="panel"><div class="panel-head"><div><div class="panel-title">توزيع النزاعات حسب التصنيف</div><div class="panel-sub">Calculated from current dispute records.</div></div></div><div class="donut-wrap"><div class="donut" id="disputeDonut"></div><div class="donut-center"><strong id="donutTotal">0</strong><span class="muted" style="font-size:9px">Disputes</span></div></div><div class="legend" id="disputeLegend"></div></div></div>
   <div class="grid3" style="margin-top:15px"><div class="panel"><div class="panel-head"><div class="panel-title">Partner Performance</div></div><div class="panel-body" id="partnerStats"></div></div><div class="panel"><div class="panel-head"><div class="panel-title">Yacht Utilization</div></div><div class="panel-body" id="yachtStats"></div></div><div class="panel"><div class="panel-head"><div class="panel-title">Knowledge Health</div></div><div class="panel-body" id="kbStats"></div></div></div>
@@ -1079,6 +1079,7 @@ function advanceRefund(id){const r=state.refunds.find(x=>x.id===id);if(!r)return
    ANALYTICS
 ========================= */
 function renderAnalytics(){
+ const m=metrics();
  const cases=Array.isArray(state.b2bCases)?state.b2bCases:[];
  const disputes=Array.isArray(state.disputes)?state.disputes:[];
  const refunds=Array.isArray(state.refunds)?state.refunds:[];
@@ -1111,10 +1112,11 @@ function renderAnalytics(){
   {label:"Critical ≤1h",count:openCases.filter(c=>Number(c.slaHours)<=1).length,color:"var(--red)"},
   {label:"At risk ≤2h",count:openCases.filter(c=>Number(c.slaHours)>1&&Number(c.slaHours)<=2).length,color:"var(--primary)"},
   {label:"Watch ≤4h",count:openCases.filter(c=>Number(c.slaHours)>2&&Number(c.slaHours)<=4).length,color:"var(--blue)"},
-  {label:"Over 4h",count:openCases.filter(c=>Number(c.slaHours)>4).length,color:"var(--green)"}
+  {label:"Over 4h",count:openCases.filter(c=>Number(c.slaHours)>4).length,color:"var(--green)"},
+  {label:"No SLA value",count:openCases.filter(c=>c.slaHours===null||c.slaHours===undefined||c.slaHours===""||!Number.isFinite(Number(c.slaHours))).length,color:"var(--muted)"}
  ];
  const maxBucket=Math.max(1,...buckets.map(x=>x.count));
- document.getElementById("slaBars").innerHTML=buckets.map(x=>'<div class="chart-col" title="'+x.label+': '+x.count+'"><div class="chart-bar" style="height:'+Math.max(x.count?4:0,x.count/maxBucket*100)+'%;background:'+x.color+'"></div><span class="chart-label">'+x.label+'</span></div>').join("")||'<div class="empty">No SLA records</div>';
+ document.getElementById("slaBars").innerHTML=openCases.length?buckets.map(x=>'<div class="chart-col" title="'+x.label+': '+x.count+'"><div class="chart-bar" style="height:'+Math.max(x.count?4:0,x.count/maxBucket*100)+'%;background:'+x.color+'"></div><span class="chart-label">'+x.label+'</span></div>').join(""):'<div class="empty">No open B2B records</div>';
 
  const categoryCounts={};
  disputes.forEach(d=>{const key=String(d.category||"Unclassified").trim()||"Unclassified";categoryCounts[key]=(categoryCounts[key]||0)+1});
