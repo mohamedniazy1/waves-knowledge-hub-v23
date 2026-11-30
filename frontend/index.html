@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
 <meta name="description" content="Waves Knowledge Hub V32 - Task Operations & Reporting">
-<title>WAVES KNOWLEDGE HUB V31</title>
+<title>WAVES KNOWLEDGE HUB V32</title>
 <style>
 :root{
   --bg:#f5f7fb;--surface:#fff;--surface2:#f8fafc;--hover:#f1f5f9;--text:#172033;
@@ -753,7 +753,7 @@ function applyUser(){
  name.textContent=currentUser.name||currentUser.email;
  role.textContent=`${currentUser.role} · Authenticated`;
  document.querySelectorAll('.requires-admin').forEach(x=>x.classList.toggle('role-hidden',!can('admin:access')));
- document.querySelectorAll('button[onclick*="openModal"],button[onclick*="resetDemo"]').forEach(x=>{const action=x.getAttribute('onclick')||'';const allowed=action.includes("openModal('password')")||action.includes("openModal('user')")?can('admin:access')||action.includes("openModal('password')"):can('state:write');x.disabled=!allowed;x.title=allowed?x.title:'لا تملك صلاحية التعديل'});
+ document.querySelectorAll('button[onclick*="openModal"]').forEach(x=>{const action=x.getAttribute('onclick')||'';const allowed=action.includes("openModal('password')")||action.includes("openModal('user')")?can('admin:access')||action.includes("openModal('password')"):can('state:write');x.disabled=!allowed;x.title=allowed?x.title:'لا تملك صلاحية التعديل'});
 }
 async function login(event){
  event.preventDefault();const error=document.getElementById('authError'),button=document.getElementById('loginButton'),email=document.getElementById('loginEmail'),password=document.getElementById('loginPassword');error.textContent='';button.disabled=true;
@@ -1297,7 +1297,7 @@ function exportCSV(){
  state.refunds.forEach(x=>rows.push(["Refund",x.id,[x.booking,x.customer,x.reason].filter(Boolean).join(" / "),x.status,"","Finance","",x.amount]));
  (Array.isArray(state.tasks)?state.tasks:[]).forEach(x=>rows.push(["Task",x.id,x.title,x.status,x.priority,x.assigned,x.dueDate,""]));
  const csv=rows.map(r=>r.map(v=>`"${String(v??"").replace(/"/g,'""')}"`).join(",")).join("\n");
- const blob=new Blob(["\ufeff"+csv],{type:"text/csv;charset=utf-8"}),a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="waves-v31-operations-export.csv";a.click();URL.revokeObjectURL(a.href);toast("تم تصدير سجلات العمليات والمهام CSV")}
+ const blob=new Blob(["\ufeff"+csv],{type:"text/csv;charset=utf-8"}),a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="waves-v32-operations-export.csv";a.click();URL.revokeObjectURL(a.href);toast("تم تصدير سجلات العمليات والمهام CSV")}
 
 /* =========================
    V26 BILINGUAL UI LAYER
@@ -1375,7 +1375,7 @@ const UI_EXTRA_TRANSLATIONS={
  "No open B2B records":"لا توجد حالات B2B مفتوحة","No dispute records":"لا توجد نزاعات",
  "No partner records":"لا يوجد شركاء","No yacht records":"لا توجد يخوت",
  "Unclassified":"غير مصنف","Unnamed partner":"شريك بدون اسم","Unnamed yacht":"يخت بدون اسم",
- "Enterprise Operations":"عمليات مؤسسية متكاملة","Operations Center":"مركز العمليات","V30":"الإصدار 30","V31":"الإصدار 31",
+ "Enterprise Operations":"عمليات مؤسسية متكاملة","Operations Center":"مركز العمليات","V30":"الإصدار 30","V32":"الإصدار 32",
  "Dashboard":"لوحة التحكم","Overview":"نظرة عامة","Inbox":"صندوق الوارد","Knowledge Base":"قاعدة المعرفة",
  "Articles":"المقالات","Cases":"الحالات","Partners":"الشركاء","Customers":"العملاء","Bookings":"الحجوزات",
  "Refunds":"المبالغ المستردة","Disputes":"النزاعات","Reports":"التقارير","Analytics":"التحليلات",
