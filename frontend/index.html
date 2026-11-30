@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
-<meta name="description" content="Waves Knowledge Hub V31 - Task Operations & Reporting">
+<meta name="description" content="Waves Knowledge Hub V32 - Task Operations & Reporting">
 <title>WAVES KNOWLEDGE HUB V31</title>
 <style>
 :root{
@@ -525,7 +525,7 @@ html[dir="ltr"] .event:before{right:auto;left:-21px}
 <aside class="sidebar" id="sidebar">
   <div class="brand">
     <div class="logo">≈</div>
-    <div class="brand-text"><div class="brand-title">WAVES KNOWLEDGE HUB</div><div class="brand-sub">V31 • Enterprise Operations</div></div>
+    <div class="brand-text"><div class="brand-title">WAVES KNOWLEDGE HUB</div><div class="brand-sub">V32 • Enterprise Operations</div></div>
     <button class="action" onclick="toggleSidebar()" title="طي القائمة">☰</button>
   </div>
   <nav class="nav">
@@ -686,7 +686,7 @@ html[dir="ltr"] .event:before{right:auto;left:-21px}
 <section class="view" id="view-admin">
   <div class="page-head"><div><div class="eyebrow">SYSTEM</div><h1 class="page-title">Administration</h1><div class="page-desc">إدارة البيانات التجريبية والإعدادات.</div></div></div>
   <div class="grid3">
-    <div class="panel"><div class="panel-head"><div class="panel-title">Data Management</div></div><div class="panel-body"><div class="stat-list" id="dataStats"></div><div style="display:flex;gap:7px;margin-top:12px;flex-wrap:wrap"><button class="btn btn-secondary" onclick="exportCSV()">Export CSV</button><button id="syncLocalBtn" class="btn btn-primary" onclick="syncLocalChanges()" style="display:none">Sync Local Changes</button><button class="btn btn-danger" onclick="resetDemo()">Reset Demo</button></div></div></div>
+    <div class="panel"><div class="panel-head"><div class="panel-title">Data Management</div></div><div class="panel-body"><div class="stat-list" id="dataStats"></div><div style="display:flex;gap:7px;margin-top:12px;flex-wrap:wrap"><button class="btn btn-secondary" onclick="exportCSV()">Export CSV</button><button id="syncLocalBtn" class="btn btn-primary" onclick="syncLocalChanges()" style="display:none">Sync Local Changes</button></div></div></div>
     <div class="panel"><div class="panel-head"><div class="panel-title">Appearance</div></div><div class="panel-body"><button class="btn btn-secondary" onclick="toggleTheme()">تبديل Light / Dark</button></div></div>
     <div class="panel"><div class="panel-head"><div class="panel-title">Demo Configuration</div></div><div class="panel-body"><div class="stat-list"><div class="stat-item"><span class="stat-name">Mode</span><b class="badge badge-amber">DEMO</b></div><div class="stat-item"><span class="stat-name">SLA threshold</span><b class="stat-value">2 hours</b></div><div class="stat-item"><span class="stat-name">Persistence</span><b class="badge badge-green">localStorage</b></div></div></div></div>
   </div>
@@ -711,7 +711,7 @@ html[dir="ltr"] .event:before{right:auto;left:-21px}
 <div class="toast" id="toast"></div>
 <div class="auth-screen" id="authScreen">
   <form class="auth-card" id="loginForm">
-    <div class="auth-brand"><div class="auth-logo">≈</div><div><div class="auth-title">Waves Knowledge Hub</div><div class="auth-sub">V31 · Secure Sign In</div></div></div>
+    <div class="auth-brand"><div class="auth-logo">≈</div><div><div class="auth-title">Waves Knowledge Hub</div><div class="auth-sub">V32 · Secure Sign In</div></div></div>
     <div class="auth-form"><label>البريد الإلكتروني<input id="loginEmail" type="email" autocomplete="username" required></label><label>كلمة المرور<input id="loginPassword" type="password" autocomplete="current-password" required></label><div class="auth-error" id="authError"></div><button class="btn btn-primary" type="submit" id="loginButton">تسجيل الدخول</button></div>
     <div class="auth-help">يتم تحديد الميزات المتاحة وفق دور المستخدم. اطلب من مسؤول النظام إنشاء حسابك أو تزويدك ببيانات الدخول.</div>
   </form>
@@ -773,47 +773,6 @@ const cats=["operations","b2b","finance","compliance"];
 const disputeCats=["Refund","Cancellation","Payment","Yacht Issue","Customer Complaint","Partner Issue","Operational Failure","SLA Breach"];
 const refundReasons=["Customer cancellation","Partner issue","Yacht unavailable","Payment correction","Operational delay"];
 
-function seed(){
-  state.articles=Array.from({length:30},(_,i)=>({
-    id:`KB-${String(i+1).padStart(3,"0")}`,
-    title:["إجراءات تأكيد حجز B2B","سياسة التعامل مع تأخر الشريك","خطوات معالجة Refund","إدارة خرق SLA","تحديث بيانات العميل","التعامل مع إلغاء الحجز","إجراءات تشغيل اليخت","تصعيد شكوى عميل"][i%8]+` — دليل ${i+1}`,
-    category:cats[i%4],status:["Published","Published","Review","Draft","Published"][i%5],
-    usage:30+(i*17)%240,owner:names[i%names.length],updated:`2026-08-${String(28-(i%18)).padStart(2,"0")}`,version:1+i%4,
-    tags:["B2B","SLA","Operations"].slice(0,1+(i%3)).join(", ")
-  }));
-  state.partners=partnersSeed.map((name,i)=>({id:`PAR-${String(i+1).padStart(3,"0")}`,name,bookings:18+i*7,revenue:4200+i*1850,cancelRate:4+(i*2)%15,refundRate:2+(i%7),sla:88+(i*3)%11,response:18+(i*7)%50,health:92-(i*7)%28,status:i>5?"At Risk":i>3?"Attention":"Healthy"}));
-  state.yachts=yachtsSeed.map((name,i)=>({id:`YAC-${String(i+1).padStart(3,"0")}`,name,capacity:10+(i%5)*4,bookings:12+i*3,revenue:5600+i*1300,utilization:55+(i*7)%42,complaints:i%5,cancellations:2+(i%6),health:i>7?"At Risk":i>5?"Attention":"Healthy"}));
-  state.b2bCases=Array.from({length:25},(_,i)=>({
-    id:`B2B-${String(i+1).padStart(3,"0")}`,booking:`BK-${88000+i}`,partner:partnersSeed[i%partnersSeed.length],
-    customer:["Ahmed Ali","Mariam Hassan","Khaled Samir","Noor Travel","Hassan Group"][i%5],yacht:yachtsSeed[i%yachtsSeed.length],
-    date:`2026-08-${String(28-(i%20)).padStart(2,"0")}`,time:["17:00","18:00","19:00","20:00"][i%4],
-    guests:8+(i%12),price:450+(i*125)%1700,payment:["Paid","Pending","Paid","Paid"][i%4],
-    assigned:names[i%names.length],priority:["Critical","High","Medium","Low"][i%4],
-    status:stages[i%stages.length],slaHours:[1.1,2.4,5.2,11.8,20][i%5],created:`2026-08-${String(28-(i%15)).padStart(2,"0")}T${String(9+(i%10)).padStart(2,"0")}:20:00`,
-    notes:"Demo operational record",activities:3+(i%6)
-  }));
-  state.disputes=Array.from({length:20},(_,i)=>({
-    id:`DSP-${String(i+1).padStart(3,"0")}`,booking:`BK-${88000+(i%25)}`,customer:["Ahmed Ali","Mariam Hassan","Khaled Samir","Noor Travel"][i%4],
-    partner:partnersSeed[i%partnersSeed.length],yacht:yachtsSeed[i%yachtsSeed.length],category:disputeCats[i%disputeCats.length],
-    severity:["Critical","High","Medium","Low"][i%4],status:["New","Under Investigation","Waiting Customer","Waiting Partner","Escalated","Resolved","Closed"][i%7],
-    impact:250+(i*175)%2400,rootCause:["Communication gap","Refund delay","Wrong booking data","Yacht availability","Payment mismatch"][i%5],
-    owner:names[i%names.length],created:`2026-08-${String(28-(i%21)).padStart(2,"0")}`
-  }));
-  state.refunds=Array.from({length:20},(_,i)=>({
-    id:`REF-${String(i+1).padStart(3,"0")}`,booking:`BK-${88000+(i%25)}`,customer:["Ahmed Ali","Mariam Hassan","Khaled Samir","Noor Travel"][i%4],
-    reason:refundReasons[i%refundReasons.length],amount:180+(i*135)%1800,status:["Requested","Under Review","Approved","Processing","Completed","Rejected"][i%6],
-    age:i%10,partner:partnersSeed[i%partnersSeed.length]
-  }));
-  state.notifications=[
-    {id:"N-001",type:"SLA Breach",text:"حالتان B2B تحتاجان تدخلًا قبل خرق SLA.",time:"منذ 12 دقيقة",read:false},
-    {id:"N-002",type:"Refund Overdue",text:"يوجد 4 refunds تجاوزت 7 أيام.",time:"منذ 38 دقيقة",read:false},
-    {id:"N-003",type:"Partner",text:"Partner Health Score انخفض لأحد الشركاء.",time:"منذ ساعة",read:false},
-    {id:"N-004",type:"Knowledge",text:"3 مقالات تحتاج مراجعة هذا الأسبوع.",time:"منذ ساعتين",read:true}
-  ];
-  state.auditLogs=Array.from({length:50},(_,i)=>({user:names[i%names.length],action:["Created","Updated","Assigned","Escalated","Resolved"][i%5],module:["B2B","Knowledge","Disputes","Refunds","System"][i%5],entity:["B2B-001","KB-004","DSP-003","REF-007","System"][i%5],detail:"Demo audit event",time:`2026-08-${String(28-(i%20)).padStart(2,"0")} ${String(9+(i%10)).padStart(2,"0")}:4${i%6}`}));
-  state.tasks=Array.from({length:25},(_,i)=>({id:`TSK-${i+1}`,title:["متابعة الشريك","مراجعة refund","تأكيد بيانات الحجز","مراجعة مقال KB"][i%4],assigned:names[i%names.length],status:i%4===0?"Completed":"Open"}));
-  save();
-}
 async function save(){
  if(!can('state:write')) return;
  if(window.__localPending){
@@ -861,10 +820,10 @@ async function load(){
    }else{
     localStorage.removeItem(STORAGE_PENDING);
     if(data&&data.hasData){Object.assign(state,data.state);window.__dbConnected=true}
-    else{seed();window.__dbConnected=true;await save()}
+    else{window.__dbConnected=true}
    }
   }else if(data && data.hasData){ Object.assign(state,data.state); window.__dbConnected=true; }
-  else { seed(); window.__dbConnected=true; await save(); }
+  else { window.__dbConnected=true; }
   if(!window.__localPending){try{localStorage.setItem(STORAGE,JSON.stringify(state))}catch(_){}}
  }catch(e){
   console.warn('API unavailable, loading local fallback:',e);
@@ -874,8 +833,8 @@ async function load(){
     Object.assign(state,local);
     localStorage.setItem(STORAGE_PENDING,'1');
     window.__localPending=true;
-   }else seed();
-  }catch(_){seed()}
+   }
+  }catch(_){}
   window.__dbConnected=false;
  }
  updateDbStatus();
@@ -914,14 +873,14 @@ function updateDbStatus(){
  if(syncButton)syncButton.style.display=pending?'inline-flex':'none';
 }
 
-function resetDemo(){if(confirm("إعادة بيانات Demo إلى الحالة الأصلية؟")){localStorage.removeItem(STORAGE);localStorage.removeItem(STORAGE_PENDING);location.reload()}}
+
 function money(n){return `${Number(n||0).toLocaleString()} KWD`}
 function esc(s){return String(s??"").replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[m]))}
 function badge(status){
   const map={Healthy:"green",Published:"green",Completed:"green",Confirmed:"green",Resolved:"green",Closed:"gray",Critical:"red",Escalated:"red","SLA Risk":"red","At Risk":"red",High:"amber","Payment Pending":"amber","Pending":"amber",Review:"purple",Draft:"gray","Waiting Partner":"blue","Under Investigation":"blue",Processing:"blue","In Operation":"blue"};
   return `<span class="badge badge-${map[status]||"gray"}">${esc(status)}</span>`
 }
-function log(action,module,entity,detail){state.auditLogs.unshift({user:"Mohamed Niazy",action,module,entity,detail,time:new Date().toLocaleString("en-GB")});state.auditLogs=state.auditLogs.slice(0,150);save();renderAudit()}
+function log(action,module,entity,detail){state.auditLogs.unshift({user:currentUser?.name||currentUser?.email||"System",action,module,entity,detail,time:new Date().toLocaleString("en-GB")});state.auditLogs=state.auditLogs.slice(0,150);save();renderAudit()}
 function toast(t){const x=document.getElementById("toast");x.textContent=t;x.classList.add("show");setTimeout(()=>x.classList.remove("show"),2200)}
 function statusSla(c){if(c.slaHours<=2)return "SLA Risk";if(c.slaHours<=5)return "Warning";return "Healthy"}
 
