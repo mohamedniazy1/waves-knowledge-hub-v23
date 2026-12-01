@@ -25,12 +25,14 @@ FetchContent_Declare(
 FetchContent_MakeAvailable(nlohmann_json)
 
 find_package(PostgreSQL REQUIRED)
+find_package(OpenSSL REQUIRED)
 
 add_executable(waves-cpp-api src/main.cpp)
 target_link_libraries(waves-cpp-api PRIVATE
     httplib::httplib
     nlohmann_json::nlohmann_json
     PostgreSQL::PostgreSQL
+    OpenSSL::Crypto
 )
 
 if(UNIX AND NOT APPLE)
