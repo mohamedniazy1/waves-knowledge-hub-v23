@@ -1,39 +1,46 @@
-# Waves Knowledge Hub — C++ API (migration starter)
+# Waves Knowledge Hub — C++ API migration
 
-This directory contains an isolated C++ API service. It is deliberately separate
-from the current Node.js backend so the production deployment and PostgreSQL
-data remain untouched while the migration is developed and tested.
+This is an isolated C++ implementation of the core API routes, developed beside
+the existing Node.js service. Production must remain on Node.js until the
+remaining administration routes, static frontend hosting, and full integration
+tests have been completed.
 
-## Current scope
+## Implemented in this migration slice
 
-- HTTP server using cpp-httplib
-- PostgreSQL connectivity through libpq
-- `GET /api/health` executes `SELECT 1` and returns the same basic health
-  response shape as the existing API
-- Reads `PORT` (defaults to `8080`) and `DATABASE_URL` from the environment
+- `GET /api/health` — PostgreSQL `SELECT 1`
+- `POST /api/auth/login` — verifies existing Node.js scrypt password hashes,
+  creates seven-day sessions and CSRF tokens
+- `GET /api/auth/me`
+- `POST /api/auth/logout`
+- `POST /api/auth/change-password`
+- `GET /api/state`
+- `POST /api/state` — transactionally replaces only the submitted modules,
+  preserving the existing JSONB schema and module names
+- Existing role permissions, session-cookie names, CSRF header, and security
+  response headers are retained for these routes
 
-This is only the first migration slice. It does **not** yet implement login,
-sessions, CSRF protection, roles, audit logging, or the application state APIs.
-Do not route production traffic to this service until those features and all
-required API endpoints have been migrated and tested.
+Password hashing uses OpenSSL scrypt with the same parameters and stored format
+as Node.js crypto.scrypt (N=16384, r=8, p=1, 64-byte key), so existing account
+password hashes are intended to remain compatible.
 
-## Build requirements
+## Not yet migrated
 
-- CMake 3.20+
-- A C++20 compiler
-- PostgreSQL client development library (libpq)
-- Git and network access during CMake configuration to fetch pinned dependencies
+The administration endpoints (`/api/users`, user reset/update, and
+`/api/security-audit`), frontend static-file hosting, and complete end-to-end
+compatibility tests remain to be implemented. Do not point production traffic
+to this service yet.
 
-On Debian/Ubuntu, install the system build tools and PostgreSQL headers:
+## Build
+
+Requirements: CMake 3.20+, C++20 compiler, Git, PostgreSQL client development
+headers, and OpenSSL development headers. CMake fetches pinned versions of
+cpp-httplib and nlohmann/json.
+
+Debian/Ubuntu:
 
 ```bash
 sudo apt-get update
-sudo apt-get install -y build-essential cmake git libpq-dev
-```
-
-Build:
-
-```bash
+sudo apt-get install -y build-essential cmake git libpq-dev libssl-dev
 cmake -S cpp-backend -B cpp-backend/build -DCMAKE_BUILD_TYPE=Release
 cmake --build cpp-backend/build --config Release
 ```
@@ -44,13 +51,11 @@ Run locally:
 DATABASE_URL='postgresql://USER:PASSWORD@HOST:5432/DBNAME' PORT=8080 ./cpp-backend/build/waves-cpp-api
 ```
 
-Then request `GET http://localhost:8080/api/health`.
-
 ## Production safety
 
-- Keep the existing Node.js service as the active production service during migration.
-- Supply secrets only through the service environment; never commit a real
-  `DATABASE_URL`.
-- This service performs a read-only `SELECT 1` health check. It does not create,
-  alter, truncate, or delete database objects or records.
-- Do not remove the current PostgreSQL service or its persistent volume.
+- Keep the current Node.js service active until migration and tests are complete.
+- Configure secrets only in the runtime environment; never commit credentials.
+- This code does not create, alter, truncate, or delete database tables.
+- State writes use the existing `app_records` table and a transaction. Test
+  against a disposable database before production rollout.
+- Preserve the existing PostgreSQL service and persistent volume.
