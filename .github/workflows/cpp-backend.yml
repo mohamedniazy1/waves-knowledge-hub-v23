@@ -1,25 +1,83 @@
-name: C++ backend build
+name: C++ backend build and integration test
 
 on:
   push:
     paths:
       - "cpp-backend/**"
+      - "db/schema.sql"
       - ".github/workflows/cpp-backend.yml"
   pull_request:
     paths:
       - "cpp-backend/**"
+      - "db/schema.sql"
       - ".github/workflows/cpp-backend.yml"
 
 jobs:
-  build:
+  build-and-smoke-test:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: waves_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d waves_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/waves_test
+      PORT: 8080
+      FRONTEND_DIR: frontend
     steps:
       - uses: actions/checkout@v4
       - name: Install native dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y cmake g++ git libpq-dev libssl-dev
+          sudo apt-get install -y cmake g++ git libpq-dev libssl-dev postgresql-client curl
       - name: Configure
         run: cmake -S cpp-backend -B build/cpp-backend -DCMAKE_BUILD_TYPE=Release
       - name: Build
         run: cmake --build build/cpp-backend --config Release --parallel 2
+      - name: Prepare disposable PostgreSQL schema and test account
+        run: |
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/schema.sql
+          HASH="$(node -e "const c=require('crypto');const s=c.randomBytes(16).toString('hex');process.stdout.write(s+':'+c.scryptSync('Test-Password-123!',s,64).toString('hex'))")"
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "INSERT INTO app_users(email,name,role,password_hash) VALUES('ci-admin@example.test','CI Admin','admin','$HASH')"
+      - name: Run C++ API integration smoke tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          ./build/cpp-backend/waves-cpp-api > /tmp/waves-cpp-api.log 2>&1 &
+          API_PID=$!
+          trap 'kill "$API_PID" 2>/dev/null || true' EXIT
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:8080/api/health >/tmp/health.json; then break; fi
+            sleep 1
+          done
+          grep -q '"ok":true' /tmp/health.json
+          curl -fsS http://127.0.0.1:8080/ >/tmp/index.html
+          grep -qi '<html' /tmp/index.html
+          LOGIN="$(curl -fsS -c /tmp/cookies.txt -H 'Content-Type: application/json' \
+            -d '{"email":"ci-admin@example.test","password":"Test-Password-123!"}' \
+            http://127.0.0.1:8080/api/auth/login)"
+          echo "$LOGIN" | grep -q '"role":"admin"'
+          CSRF="$(awk '$6=="waves_csrf"{print $7}' /tmp/cookies.txt)"
+          test -n "$CSRF"
+          curl -fsS -b /tmp/cookies.txt http://127.0.0.1:8080/api/auth/me | grep -q 'ci-admin@example.test'
+          curl -fsS -b /tmp/cookies.txt http://127.0.0.1:8080/api/users | grep -q 'ci-admin@example.test'
+          curl -fsS -b /tmp/cookies.txt -H "X-CSRF-Token: $CSRF" \
+            -H 'Content-Type: application/json' \
+            -d '{"articles":[{"id":123,"title":"C++ integration test"}]}' \
+            http://127.0.0.1:8080/api/state | grep -q '"ok":true'
+          curl -fsS -b /tmp/cookies.txt http://127.0.0.1:8080/api/state | grep -q 'C++ integration test'
+          curl -fsS -b /tmp/cookies.txt -H "X-CSRF-Token: $CSRF" \
+            -X POST http://127.0.0.1:8080/api/auth/logout -o /dev/null
+          STATUS="$(curl -sS -o /dev/null -w '%{http_code}' -b /tmp/cookies.txt \
+            http://127.0.0.1:8080/api/auth/me)"
+          test "$STATUS" = "401"
+          echo "C++ API integration smoke tests passed."
