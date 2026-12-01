@@ -1,4 +1,4 @@
-FROM ubuntu:24.04 AS build
+FROM debian:bookworm-slim AS build
 ENV DEBIAN_FRONTEND=noninteractive
 RUN apt-get update && apt-get install -y --no-install-recommends \
     build-essential cmake git libpq-dev libssl-dev ca-certificates \
@@ -8,7 +8,7 @@ COPY cpp-backend ./cpp-backend
 RUN cmake -S cpp-backend -B build -DCMAKE_BUILD_TYPE=Release \
     && cmake --build build --config Release --parallel 2
 
-FROM ubuntu:24.04 AS runtime
+FROM debian:bookworm-slim AS runtime
 ENV DEBIAN_FRONTEND=noninteractive
 RUN apt-get update && apt-get install -y --no-install-recommends \
     libpq5 libssl3 ca-certificates \
