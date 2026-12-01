@@ -616,6 +616,7 @@ html[dir="ltr"] .event:before{right:auto;left:-21px}
   <div class="page-head"><div><div class="eyebrow">INTELLIGENCE</div><h1 class="page-title">قواعد المعرفة</h1><div class="page-desc">مقالات تشغيلية قابلة للبحث والمراجعة والنشر.</div></div><button class="btn btn-primary" onclick="openModal('article')">＋ مقال جديد</button></div>
   <div class="toolbar"><input id="kbSearch" class="input search-input" placeholder="بحث في المقالات..." oninput="renderKnowledge()"><select id="kbCat" class="select" onchange="renderKnowledge()"><option value="">كل التصنيفات</option><option>Operations</option><option>B2B</option><option>Finance</option><option>Compliance</option></select><select id="kbStatus" class="select" onchange="renderKnowledge()"><option value="">كل الحالات</option><option>Published</option><option>Review</option><option>Draft</option><option>Archived</option></select></div>
   <div class="panel"><div class="table-wrap"><table class="table"><thead><tr><th>العنوان</th><th>التصنيف</th><th>الحالة</th><th>الاستخدام</th><th>المسؤول</th><th>التحديث</th><th></th></tr></thead><tbody id="kbTable"></tbody></table></div></div>
+  <div id="kbPagination"></div>
 </section>
 
 <!-- B2B -->
@@ -1011,10 +1012,34 @@ function renderInbox(){
 /* =========================
    KNOWLEDGE
 ========================= */
+let knowledgePage=1,knowledgeFilterKey="";
+const KNOWLEDGE_PAGE_SIZE=25;
+function setKnowledgePage(page){
+ knowledgePage=Math.max(1,Number(page)||1);
+ renderKnowledge();
+}
 function renderKnowledge(){
- const q=(document.getElementById("kbSearch")?.value||"").toLowerCase(),cat=document.getElementById("kbCat")?.value||"",st=document.getElementById("kbStatus")?.value||"";
- const arr=state.articles.filter(a=>(!q||JSON.stringify(a).toLowerCase().includes(q))&&(!cat||a.category===cat)&&(!st||a.status===st));
- document.getElementById("kbTable").innerHTML=arr.map(a=>`<tr><td><b>${esc(a.title)}</b><br><span class="muted">${esc(a.id)} • v${a.version}</span></td><td>${badge(a.category)}</td><td>${badge(a.status)}</td><td class="mono">${a.usage}</td><td>${esc(a.owner)}</td><td>${a.updated}</td><td><div class="actions"><button class="action" onclick="openArticle('${a.id}')">↗</button><button class="action" onclick="publishArticle('${a.id}')">✓</button></div></td></tr>`).join("")||`<tr><td colspan="7"><div class="empty">لا توجد مقالات مطابقة.</div></td></tr>`;
+ const q=(document.getElementById("kbSearch")?.value||"").trim().toLowerCase();
+ const cat=document.getElementById("kbCat")?.value||"";
+ const st=document.getElementById("kbStatus")?.value||"";
+ const filterKey=q+"|"+cat+"|"+st;
+ if(filterKey!==knowledgeFilterKey){knowledgeFilterKey=filterKey;knowledgePage=1}
+ const articles=Array.isArray(state.articles)?state.articles:[];
+ const arr=articles.filter(a=>{
+  if(!a||typeof a!=="object")return false;
+  const searchable=[a.title,a.id,a.category,a.status,a.owner,a.tags].map(v=>String(v??"").toLowerCase()).join(" ");
+  return (!q||searchable.includes(q))&&(!cat||a.category===cat)&&(!st||a.status===st);
+ });
+ const totalPages=Math.max(1,Math.ceil(arr.length/KNOWLEDGE_PAGE_SIZE));
+ knowledgePage=Math.min(knowledgePage,totalPages);
+ const start=(knowledgePage-1)*KNOWLEDGE_PAGE_SIZE;
+ const visible=arr.slice(start,start+KNOWLEDGE_PAGE_SIZE);
+ const table=document.getElementById("kbTable");
+ if(table)table.innerHTML=visible.map(a=>`<tr><td><b>${esc(a.title)}</b><br><span class="muted">${esc(a.id)} • v${esc(a.version)}</span></td><td>${badge(a.category)}</td><td>${badge(a.status)}</td><td class="mono">${esc(a.usage)}</td><td>${esc(a.owner)}</td><td>${esc(a.updated)}</td><td><div class="actions"><button class="action" onclick="openArticle('${esc(a.id)}')">↗</button><button class="action" onclick="publishArticle('${esc(a.id)}')">✓</button></div></td></tr>`).join("")||`<tr><td colspan="7"><div class="empty">لا توجد مقالات مطابقة.</div></td></tr>`;
+ const pager=document.getElementById("kbPagination");
+ if(pager){
+  pager.innerHTML=arr.length?`<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:12px 2px"><span class="muted">عرض ${start+1}–${Math.min(start+visible.length,arr.length)} من ${arr.length} مقال</span><div style="display:flex;align-items:center;gap:8px"><button class="btn btn-secondary" onclick="setKnowledgePage(${knowledgePage-1})" ${knowledgePage<=1?"disabled":""}>السابق</button><span class="muted">${knowledgePage} / ${totalPages}</span><button class="btn btn-secondary" onclick="setKnowledgePage(${knowledgePage+1})" ${knowledgePage>=totalPages?"disabled":""}>التالي</button></div></div>`:"";
+ }
 }
 function openArticle(id){const a=state.articles.find(x=>x.id===id);if(!a)return;openDrawer("Knowledge Article",`${a.id} • ${a.status}`,`<div class="insight"><b>${esc(a.title)}</b><p>تصنيف: ${a.category}<br>المالك: ${a.owner}<br>Version: ${a.version}</p></div><h3 class="panel-title">المحتوى</h3><p style="font-size:11px;line-height:2;color:var(--text2)">هذا محتوى تجريبي لمقال تشغيلي. يمكن لاحقاً استبداله بمحرر غني وربطه بقاعدة بيانات حقيقية. يتضمن الإجراء، شروط التصعيد، المسؤوليات، Related Cases وFAQ.</p><div class="stat-list"><div class="stat-item"><span>Usage</span><b>${a.usage}</b></div><div class="stat-item"><span>Tags</span><b>${a.tags}</b></div></div><div style="margin-top:12px"><button class="btn btn-primary" onclick="publishArticle('${a.id}');closeDrawer()">تحديث النشر</button></div>`)}
 function publishArticle(id){const a=state.articles.find(x=>x.id===id);if(!a)return;a.status=a.status==="Published"?"Review":"Published";a.updated=todayISO();a.version++;log(a.status==="Published"?"Published":"Moved to Review","Knowledge",id,"Article status updated");renderKnowledge();renderOverview();toast("تم تحديث المقال بنجاح")}
