@@ -75,6 +75,9 @@ test('offline snapshots are scoped to the authenticated account', () => {
 test('offline changes require explicit confirmation before database overwrite', () => {
   assert.match(frontend, /window\.__localPending/);
   assert.match(frontend, /function syncLocalChanges\(\)/);
-  assert.match(frontend, /سيتم رفع النسخة المحلية الحالية واستبدال بيانات قاعدة البيانات بها/);
+  assert.match(frontend, /تم تنزيل نسختين احتياطيتين: المحلية ونسخة قاعدة البيانات/);
+  assert.match(frontend, /if\(!confirm\(/);
+  assert.match(frontend, /downloadStateBackup\(localSnapshot,'local-backup'\)/);
+  assert.match(frontend, /downloadStateBackup\(serverData\.state,'server-backup'\)/);
   assert.match(frontend, /Sync Local Changes/);
 });
