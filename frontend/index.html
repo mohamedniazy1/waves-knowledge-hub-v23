@@ -815,6 +815,35 @@ function seed(){
   state.tasks=Array.from({length:25},(_,i)=>({id:`TSK-${i+1}`,title:["متابعة الشريك","مراجعة refund","تأكيد بيانات الحجز","مراجعة مقال KB"][i%4],assigned:names[i%names.length],status:i%4===0?"Completed":"Open"}));
   save();
 }
+function stableStateValue(value){
+ if(Array.isArray(value))return value.map(stableStateValue);
+ if(value&&typeof value==="object"){
+  return Object.keys(value).sort().reduce((out,key)=>(out[key]=stableStateValue(value[key]),out),{});
+ }
+ return value;
+}
+function stateSnapshotsEqual(a,b){
+ if(!a||!b)return false;
+ const keys=new Set([...Object.keys(a),...Object.keys(b)]);
+ keys.delete("theme");
+ for(const key of keys){
+  const av=Array.isArray(a[key])?a[key]:[];
+  const bv=Array.isArray(b[key])?b[key]:[];
+  if(JSON.stringify(stableStateValue(av))!==JSON.stringify(stableStateValue(bv)))return false;
+ }
+ return true;
+}
+function downloadStateBackup(data,suffix){
+ try{
+  const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});
+  const url=URL.createObjectURL(blob),a=document.createElement("a");
+  a.href=url;a.download=`waves-kh-${suffix}-${new Date().toISOString().replace(/[:.]/g,"-")}.json`;
+  document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);
+ }catch(e){console.warn("Could not create state backup:",e)}
+}
+async function responseError(res){
+ try{const body=await res.clone().json();return body.error||body.message||`HTTP ${res.status}`}catch(_){return `HTTP ${res.status}`}
+}
 async function save(){
  if(!can('state:write')) return;
  if(window.__localPending){
@@ -825,10 +854,11 @@ async function save(){
  try{
   const res=await fetch('/api/state',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(state)});
   if(res.status===401){endSession();return}
-  if(res.status===403){toast('لا تملك صلاحية حفظ التغييرات');return}
   if(!res.ok){
-   if(res.status<500){toast('تعذر حفظ التغييرات؛ تحقق من البيانات');return}
-   throw new Error('Database temporarily unavailable');
+   const reason=await responseError(res);
+   if(res.status===403){toast(`رفض الخادم الحفظ: ${reason}`);return}
+   if(res.status<500){toast(`تعذر حفظ التغييرات: ${reason}`);return}
+   throw new Error(reason);
   }
   try{localStorage.setItem(STORAGE,JSON.stringify(state))}catch(_){}
   localStorage.removeItem(STORAGE_PENDING);
@@ -848,17 +878,23 @@ async function load(){
  try{
   const res=await fetch('/api/state');
   if(res.status===401){endSession();return}
-  if(res.status===403){toast('لا تملك صلاحية قراءة البيانات');return}
-  if(!res.ok) throw new Error('Database unavailable');
+  if(!res.ok){const reason=await responseError(res);throw new Error(reason)}
   const data=await res.json();
   const pending=localStorage.getItem(STORAGE_PENDING)==='1';
   if(pending){
    const local=JSON.parse(localStorage.getItem(STORAGE)||'null');
-   if(local&&local.b2bCases){
+   if(local&&local.b2bCases&&data&&data.hasData&&stateSnapshotsEqual(local,data.state)){
+    // The local cache and server are identical: clear only the stale pending marker.
+    localStorage.removeItem(STORAGE_PENDING);
+    Object.assign(state,data.state);
+    window.__localPending=false;
+    window.__dbConnected=true;
+    toast('تم التحقق: البيانات المحلية مطابقة لقاعدة البيانات');
+   }else if(local&&local.b2bCases){
     Object.assign(state,local);
     window.__localPending=true;
     window.__dbConnected=true;
-    toast('توجد تغييرات محلية غير متزامنة؛ راجعها قبل المزامنة');
+    toast('توجد تغييرات محلية مختلفة عن قاعدة البيانات؛ تم الاحتفاظ بالنسختين دون استبدال البيانات');
    }else{
     localStorage.removeItem(STORAGE_PENDING);
     if(data&&data.hasData){Object.assign(state,data.state);window.__dbConnected=true}
@@ -885,13 +921,28 @@ async function load(){
 async function syncLocalChanges(){
  if(!window.__localPending)return;
  if(!can('state:write')){toast('لا تملك صلاحية مزامنة التغييرات');return}
- if(!confirm('سيتم رفع النسخة المحلية الحالية واستبدال بيانات قاعدة البيانات بها. هل راجعت التغييرات وتريد المتابعة؟'))return;
+ const localSnapshot=JSON.parse(JSON.stringify(state));
  try{
-  const res=await fetch('/api/state',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(state)});
+  const check=await fetch('/api/state');
+  if(check.status===401){endSession();return}
+  if(!check.ok){toast(`تعذر فحص قاعدة البيانات قبل المزامنة: ${await responseError(check)}`);return}
+  const serverData=await check.json();
+  if(serverData&&serverData.hasData&&stateSnapshotsEqual(localSnapshot,serverData.state)){
+   localStorage.removeItem(STORAGE_PENDING);
+   try{localStorage.setItem(STORAGE,JSON.stringify(serverData.state))}catch(_){}
+   Object.assign(state,serverData.state);
+   window.__localPending=false;window.__dbConnected=true;updateDbStatus();
+   toast('النسختان متطابقتان بالفعل؛ أزيل تنبيه المزامنة بأمان');
+   return;
+  }
+  // Preserve recoverable copies of both versions before any full-state replacement.
+  downloadStateBackup(localSnapshot,'local-backup');
+  if(serverData&&serverData.state)downloadStateBackup(serverData.state,'server-backup');
+  if(!confirm('تم تنزيل نسختين احتياطيتين: المحلية ونسخة قاعدة البيانات. المزامنة ستستبدل سجلات قاعدة البيانات بالنسخة المحلية. هل راجعت النسختين وتريد المتابعة؟'))return;
+  const res=await fetch('/api/state',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(localSnapshot)});
   if(res.status===401){endSession();return}
-  if(res.status===403){toast('لا تملك صلاحية مزامنة البيانات');return}
-  if(!res.ok)throw new Error('Sync failed');
-  try{localStorage.setItem(STORAGE,JSON.stringify(state))}catch(_){}
+  if(!res.ok){toast(`فشلت المزامنة: ${await responseError(res)}. النسختان الاحتياطيتان محفوظتان.`);return}
+  try{localStorage.setItem(STORAGE,JSON.stringify(localSnapshot))}catch(_){}
   localStorage.removeItem(STORAGE_PENDING);
   window.__localPending=false;
   window.__dbConnected=true;
@@ -901,7 +952,7 @@ async function syncLocalChanges(){
   console.warn('Local changes remain pending:',e);
   window.__dbConnected=false;
   updateDbStatus();
-  toast('تعذرت المزامنة؛ التغييرات المحلية ما زالت محفوظة');
+  toast(`تعذرت المزامنة: ${e.message||'خطأ اتصال'}؛ التغييرات المحلية محفوظة`);
  }
 }
 function updateDbStatus(){
