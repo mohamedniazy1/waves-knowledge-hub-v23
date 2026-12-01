@@ -40,7 +40,13 @@ class Db {
 public:
     Db() {
         const char* url = std::getenv("DATABASE_URL");
-        if (url && *url) connection_ = PQconnectdb(url);
+        if (url && *url) {
+            // Match the Node.js pool's bounded connection wait instead of hanging
+            // indefinitely when the database is unreachable.
+            const char* keywords[] = {"dbname", "connect_timeout", nullptr};
+            const char* values[] = {url, "10", nullptr};
+            connection_ = PQconnectdbParams(keywords, values, 1);
+        }
     }
     ~Db() { if (connection_) PQfinish(connection_); }
     bool ok() const { return connection_ && PQstatus(connection_) == CONNECTION_OK; }
@@ -229,6 +235,14 @@ void failed_login(const std::string& key) {
     auto now=std::chrono::steady_clock::now(); auto it=attempts.find(key);
     if(it==attempts.end() || now-it->second.started>std::chrono::minutes(15)) attempts[key]={now,1};
     else ++it->second.count;
+    // Bound memory use under distributed login attempts, and discard expired keys.
+    if (attempts.size() > 10000) {
+        for (auto item = attempts.begin(); item != attempts.end();) {
+            if (now - item->second.started > std::chrono::minutes(15)) item = attempts.erase(item);
+            else ++item;
+        }
+        while (attempts.size() > 10000) attempts.erase(attempts.begin());
+    }
 }
 int port_value() {
     const char* p=std::getenv("PORT"); if(!p||!*p) return 8080;
