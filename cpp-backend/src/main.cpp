@@ -457,8 +457,12 @@ int main() {
             if(!del.good()) { ok=false; break; }
             for(const auto& record:input[module]) {
                 std::string id;
-                if(record.is_object()&&record.contains("id")&&record["id"].is_string()) id=record["id"].get<std::string>();
-                if(id.empty()) id=module+"-"+random_token();
+                if(record.is_object() && record.contains("id") && !record["id"].is_null()) {
+                    const auto& raw_id = record["id"];
+                    if(raw_id.is_string()) id = raw_id.get<std::string>();
+                    else if(raw_id.is_number_integer() || raw_id.is_number_unsigned()) id = raw_id.dump();
+                }
+                if(id.empty() || id=="0") id=module+"-"+random_token();
                 Result ins(db.get(),"INSERT INTO app_records(module,record_id,payload) VALUES($1,$2,$3::jsonb)",
                            {module,id,record.dump()});
                 if(!ins.good()) { ok=false; break; }
