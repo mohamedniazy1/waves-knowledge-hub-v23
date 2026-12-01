@@ -101,12 +101,15 @@ std::string trim_lower(std::string s) {
 }
 bool valid_password(const std::string& p) { return p.size() >= 12 && p.size() <= 1024; }
 std::string password_hash(const std::string& password) {
-    unsigned char salt[16], derived[64];
-    if (RAND_bytes(salt, sizeof(salt)) != 1) throw std::runtime_error("Secure random generation failed");
-    if (EVP_PBE_scrypt(password.c_str(), password.size(), salt, sizeof(salt),
+    unsigned char random_salt[16], derived[64];
+    if (RAND_bytes(random_salt, sizeof(random_salt)) != 1) throw std::runtime_error("Secure random generation failed");
+    const std::string salt_hex = hex(random_salt, sizeof(random_salt));
+    // Node.js stores the salt as hex text and passes that 32-byte text to scryptSync.
+    if (EVP_PBE_scrypt(password.c_str(), password.size(),
+                       reinterpret_cast<const unsigned char*>(salt_hex.data()), salt_hex.size(),
                        16384, 8, 1, 64 * 1024 * 1024, derived, sizeof(derived)) != 1)
         throw std::runtime_error("Password hashing failed");
-    return hex(salt, sizeof(salt)) + ":" + hex(derived, sizeof(derived));
+    return salt_hex + ":" + hex(derived, sizeof(derived));
 }
 bool verify_password(const std::string& password, const std::string& stored) {
     if (password.size() > 1024) return false;
@@ -120,10 +123,12 @@ bool verify_password(const std::string& password, const std::string& stored) {
         }
         return true;
     };
-    unsigned char salt[16], want[64], got[64];
-    if (!from_hex(stored.substr(0,32), salt, sizeof(salt)) ||
-        !from_hex(stored.substr(33), want, sizeof(want))) return false;
-    if (EVP_PBE_scrypt(password.c_str(), password.size(), salt, sizeof(salt),
+    unsigned char want[64], got[64];
+    const std::string salt_hex = stored.substr(0,32);
+    if (!from_hex(stored.substr(33), want, sizeof(want))) return false;
+    // Match the exact salt bytes used by the existing Node.js backend.
+    if (EVP_PBE_scrypt(password.c_str(), password.size(),
+                       reinterpret_cast<const unsigned char*>(salt_hex.data()), salt_hex.size(),
                        16384, 8, 1, 64 * 1024 * 1024, got, sizeof(got)) != 1) return false;
     return CRYPTO_memcmp(want, got, sizeof(want)) == 0;
 }
@@ -198,9 +203,14 @@ bool require_csrf(const httplib::Request& req, httplib::Response& res, const Aut
 }
 void audit(PGconn* db, const std::string& action, const std::string& actor,
            const std::string& target, const std::string& detail, const std::string& ip) {
-    Result q(db, "INSERT INTO security_audit(action,actor_user_id,target_email,detail,ip_address) "
-                 "VALUES($1,$2,$3,$4,$5)",
-             {action, actor.empty() ? "" : actor, target, detail, ip});
+    const char* values[5] = {action.c_str(), actor.empty() ? nullptr : actor.c_str(),
+                             target.empty() ? nullptr : target.c_str(),
+                             detail.empty() ? nullptr : detail.c_str(),
+                             ip.empty() ? nullptr : ip.c_str()};
+    PGresult* raw = PQexecParams(db,
+        "INSERT INTO security_audit(action,actor_user_id,target_email,detail,ip_address) VALUES($1,$2,$3,$4,$5)",
+        5, nullptr, values, nullptr, nullptr, 0);
+    if (raw) PQclear(raw);
 }
 std::string actor_id(const Auth& a) { return a.user["id"].dump(); }
 bool login_blocked(const std::string& key) {
