@@ -331,6 +331,104 @@ int main() {
         res.status=204;
     });
 
+    server.Get("/api/users", [](const httplib::Request& req, httplib::Response& res) {
+        Db db; if(!db.ok()) { json_error(res,503,"Database unavailable"); return; }
+        auto a=authenticate(db.get(),req); if(!require_auth(res,a,"admin:access")) return;
+        Result q(db.get(),"SELECT id,email,name,role,is_active,created_at,last_login_at FROM app_users ORDER BY created_at");
+        if(!q.good()) { json_error(res,500,"حدث خطأ غير متوقع في الخادم"); return; }
+        json users=json::array();
+        for(int i=0;i<PQntuples(q.value);++i) {
+            auto u=public_user(q.value,i);
+            u["isActive"]=std::string(PQgetvalue(q.value,i,4))=="t";
+            u["createdAt"]=PQgetvalue(q.value,i,5);
+            u["lastLoginAt"]=PQgetisnull(q.value,i,6)?json(nullptr):json(PQgetvalue(q.value,i,6));
+            users.push_back(u);
+        }
+        res.set_content(json{{"users",users}}.dump(),"application/json; charset=utf-8");
+    });
+
+    server.Post("/api/users", [](const httplib::Request& req, httplib::Response& res) {
+        Db db; if(!db.ok()) { json_error(res,503,"Database unavailable"); return; }
+        auto a=authenticate(db.get(),req); if(!require_auth(res,a,"admin:access")||!require_csrf(req,res,a)) return;
+        json body; try { body=json::parse(req.body); } catch(...) { json_error(res,400,"تحقق من البيانات"); return; }
+        std::string email=trim_lower(json_string(body,"email"));
+        std::string name=json_string(body,"name"), role=json_string(body,"role"), password=json_string(body,"password");
+        if(email.empty()||email.size()>254||!permissions.count(role)||!valid_password(password)) {
+            json_error(res,400,"تحقق من البريد والدور وكلمة المرور (12 حرفًا على الأقل)"); return;
+        }
+        if(name.empty()) name=email;
+        Result q(db.get(),"INSERT INTO app_users(email,name,role,password_hash) VALUES($1,$2,$3,$4) RETURNING id,email,name,role",
+                 {email,name,role,password_hash(password)});
+        if(!q.good()) {
+            if(PQresultErrorField(q.value,PG_DIAG_SQLSTATE) && std::string(PQresultErrorField(q.value,PG_DIAG_SQLSTATE))=="23505")
+                json_error(res,409,"هذا البريد مسجل بالفعل");
+            else json_error(res,500,"حدث خطأ غير متوقع في الخادم");
+            return;
+        }
+        audit(db.get(),"USER_CREATED",actor_id(a),email,"Role: "+role,req.remote_addr);
+        res.status=201;
+        res.set_content(json{{"user",public_user(q.value)}}.dump(),"application/json; charset=utf-8");
+    });
+
+    server.Patch(R"(/api/users/([0-9]+))", [](const httplib::Request& req, httplib::Response& res) {
+        Db db; if(!db.ok()) { json_error(res,503,"Database unavailable"); return; }
+        auto a=authenticate(db.get(),req); if(!require_auth(res,a,"admin:access")||!require_csrf(req,res,a)) return;
+        json body; try { body=json::parse(req.body); } catch(...) { json_error(res,400,"تحقق من البيانات"); return; }
+        std::string id=req.matches[1], role=json_string(body,"role"), active="";
+        bool has_active=body.contains("isActive")&&body["isActive"].is_boolean();
+        if(has_active) active=body["isActive"].get<bool>()?"true":"false";
+        if(id==actor_id(a)&&active=="false") { json_error(res,400,"لا يمكنك تعطيل حسابك الحالي"); return; }
+        if(!role.empty()&&!permissions.count(role)) { json_error(res,400,"الدور غير صالح"); return; }
+        Result q(db.get(),"UPDATE app_users SET role=COALESCE(NULLIF($1,''),role), "
+                          "is_active=CASE WHEN $2='' THEN is_active ELSE $2::boolean END, "
+                          "updated_at=NOW() WHERE id=$3 RETURNING id,email,name,role",
+                 {role,active,id});
+        if(!q.good()) { json_error(res,500,"حدث خطأ غير متوقع في الخادم"); return; }
+        if(PQntuples(q.value)==0) { json_error(res,404,"المستخدم غير موجود"); return; }
+        if(active=="false") { Result del(db.get(),"DELETE FROM user_sessions WHERE user_id=$1",{id}); }
+        std::string email=PQgetvalue(q.value,0,1), updated_role=PQgetvalue(q.value,0,3);
+        audit(db.get(),"USER_UPDATED",actor_id(a),email,"Role: "+updated_role,req.remote_addr);
+        res.set_content(json{{"user",public_user(q.value)}}.dump(),"application/json; charset=utf-8");
+    });
+
+    server.Post(R"(/api/users/([0-9]+)/reset-password)", [](const httplib::Request& req, httplib::Response& res) {
+        Db db; if(!db.ok()) { json_error(res,503,"Database unavailable"); return; }
+        auto a=authenticate(db.get(),req); if(!require_auth(res,a,"admin:access")||!require_csrf(req,res,a)) return;
+        json body; try { body=json::parse(req.body); } catch(...) { json_error(res,400,"تحقق من البيانات"); return; }
+        std::string password=json_string(body,"password"), id=req.matches[1];
+        if(!valid_password(password)) { json_error(res,400,"كلمة المرور يجب أن تكون 12 حرفًا على الأقل"); return; }
+        Result q(db.get(),"UPDATE app_users SET password_hash=$1,updated_at=NOW() WHERE id=$2 RETURNING email",
+                 {password_hash(password),id});
+        if(!q.good()) { json_error(res,500,"حدث خطأ غير متوقع في الخادم"); return; }
+        if(PQntuples(q.value)==0) { json_error(res,404,"المستخدم غير موجود"); return; }
+        Result del(db.get(),"DELETE FROM user_sessions WHERE user_id=$1",{id});
+        audit(db.get(),"PASSWORD_RESET",actor_id(a),PQgetvalue(q.value,0,0),"Reset by administrator",req.remote_addr);
+        res.status=204;
+    });
+
+    server.Get("/api/security-audit", [](const httplib::Request& req, httplib::Response& res) {
+        Db db; if(!db.ok()) { json_error(res,503,"Database unavailable"); return; }
+        auto a=authenticate(db.get(),req); if(!require_auth(res,a,"admin:access")) return;
+        Result q(db.get(),"SELECT s.id,s.action,s.actor_user_id,s.target_email,s.detail,s.ip_address,s.created_at,u.email "
+                          "FROM security_audit s LEFT JOIN app_users u ON u.id=s.actor_user_id "
+                          "ORDER BY s.created_at DESC LIMIT 100");
+        if(!q.good()) { json_error(res,500,"حدث خطأ غير متوقع في الخادم"); return; }
+        json events=json::array();
+        for(int i=0;i<PQntuples(q.value);++i) {
+            events.push_back({
+                {"id",std::stoll(PQgetvalue(q.value,i,0))},
+                {"action",PQgetvalue(q.value,i,1)},
+                {"actor_user_id",PQgetisnull(q.value,i,2)?json(nullptr):json(std::stoll(PQgetvalue(q.value,i,2)))},
+                {"target_email",PQgetisnull(q.value,i,3)?json(nullptr):json(PQgetvalue(q.value,i,3))},
+                {"detail",PQgetisnull(q.value,i,4)?json(nullptr):json(PQgetvalue(q.value,i,4))},
+                {"ip_address",PQgetisnull(q.value,i,5)?json(nullptr):json(PQgetvalue(q.value,i,5))},
+                {"created_at",PQgetvalue(q.value,i,6)},
+                {"actor_email",PQgetisnull(q.value,i,7)?json(nullptr):json(PQgetvalue(q.value,i,7))}
+            });
+        }
+        res.set_content(json{{"events",events}}.dump(),"application/json; charset=utf-8");
+    });
+
     server.Get("/api/state", [](const httplib::Request& req, httplib::Response& res) {
         Db db; if(!db.ok()) { json_error(res,503,"Database unavailable"); return; }
         auto a=authenticate(db.get(),req); if(!require_auth(res,a,"state:read")) return;
