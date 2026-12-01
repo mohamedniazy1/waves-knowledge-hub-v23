@@ -473,6 +473,12 @@ int main() {
         res.set_content(json{{"ok",true},{"savedAt",timestamp}}.dump(),"application/json; charset=utf-8");
     });
 
+    const char* frontend_env = std::getenv("FRONTEND_DIR");
+    const std::string frontend_dir = (frontend_env && *frontend_env) ? frontend_env : "frontend";
+    if (!server.set_mount_point("/", frontend_dir)) {
+        std::cerr << "Warning: frontend directory not mounted: " << frontend_dir << std::endl;
+    }
+
     std::cout << "Waves Knowledge Hub C++ API listening on 0.0.0.0:" << port_value() << std::endl;
     if(!server.listen("0.0.0.0",port_value())) { std::cerr<<"Could not start HTTP server"<<std::endl; return 1; }
     return 0;
