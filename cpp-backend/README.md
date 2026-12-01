@@ -1,11 +1,10 @@
 # Waves Knowledge Hub — C++ API migration
 
-This is an isolated C++ implementation of the core API routes, developed beside
-the existing Node.js service. Production must remain on Node.js until the
-remaining administration routes, static frontend hosting, and full integration
-tests have been completed.
+This is an isolated C++ implementation developed beside the existing Node.js
+service. The current Node.js deployment remains the production service until
+the C++ build, route compatibility, and end-to-end behavior have been verified.
 
-## Implemented in this migration slice
+## Implemented routes
 
 - `GET /api/health` — PostgreSQL `SELECT 1`
 - `POST /api/auth/login` — verifies existing Node.js scrypt password hashes,
@@ -13,22 +12,30 @@ tests have been completed.
 - `GET /api/auth/me`
 - `POST /api/auth/logout`
 - `POST /api/auth/change-password`
+- `GET /api/users` — administrator-only user listing
+- `POST /api/users` — create an account
+- `PATCH /api/users/:id` — update role or account activation
+- `POST /api/users/:id/reset-password` — administrator password reset
+- `GET /api/security-audit` — administrator-only audit feed
 - `GET /api/state`
-- `POST /api/state` — transactionally replaces only the submitted modules,
-  preserving the existing JSONB schema and module names
-- Existing role permissions, session-cookie names, CSRF header, and security
-  response headers are retained for these routes
+- `POST /api/state` — transactionally updates submitted modules using the
+  existing JSONB table and module names
 
-Password hashing uses OpenSSL scrypt with the same parameters and stored format
-as Node.js crypto.scrypt (N=16384, r=8, p=1, 64-byte key), so existing account
-password hashes are intended to remain compatible.
+The server can also mount the existing frontend directory. Set
+`FRONTEND_DIR` to its absolute path; the default is `frontend` relative to
+the process working directory.
 
-## Not yet migrated
+## Compatibility and security notes
 
-The administration endpoints (`/api/users`, user reset/update, and
-`/api/security-audit`), frontend static-file hosting, and complete end-to-end
-compatibility tests remain to be implemented. Do not point production traffic
-to this service yet.
+- Password hashing uses OpenSSL scrypt with Node.js-compatible parameters and
+  the existing stored salt format (N=16384, r=8, p=1, 64-byte key).
+- Existing session cookie names, seven-day expiry, role permissions, CSRF
+  header, and common security response headers are retained.
+- No schema migration is required. The C++ service does not create, alter,
+  truncate, or delete database tables.
+- The implementation is a migration slice, not yet a production replacement.
+  It still needs end-to-end tests against a disposable copy of the current
+  database, plus a full browser/API regression test before traffic is switched.
 
 ## Build
 
@@ -45,17 +52,27 @@ cmake -S cpp-backend -B cpp-backend/build -DCMAKE_BUILD_TYPE=Release
 cmake --build cpp-backend/build --config Release
 ```
 
-Run locally:
+Run from the repository root:
 
 ```bash
-DATABASE_URL='postgresql://USER:PASSWORD@HOST:5432/DBNAME' PORT=8080 ./cpp-backend/build/waves-cpp-api
+DATABASE_URL='postgresql://USER:PASSWORD@HOST:5432/DBNAME' \
+FRONTEND_DIR=frontend PORT=8080 ./cpp-backend/build/waves-cpp-api
 ```
+
+## Docker image
+
+Build from the repository root:
+
+```bash
+docker build -f cpp-backend/Dockerfile -t waves-knowledge-hub-cpp .
+```
+
+The image includes the C++ API and the current frontend assets. It is separate
+from the root Node.js Dockerfile and does not change the active Railway service.
 
 ## Production safety
 
-- Keep the current Node.js service active until migration and tests are complete.
+- Keep the current Node.js service active until C++ tests are complete.
 - Configure secrets only in the runtime environment; never commit credentials.
-- This code does not create, alter, truncate, or delete database tables.
-- State writes use the existing `app_records` table and a transaction. Test
-  against a disposable database before production rollout.
-- Preserve the existing PostgreSQL service and persistent volume.
+- Keep the existing PostgreSQL service and persistent volume.
+- Test writes against a disposable database before production rollout.
