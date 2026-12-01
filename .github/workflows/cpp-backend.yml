@@ -1,0 +1,25 @@
+name: C++ backend build
+
+on:
+  push:
+    paths:
+      - "cpp-backend/**"
+      - ".github/workflows/cpp-backend.yml"
+  pull_request:
+    paths:
+      - "cpp-backend/**"
+      - ".github/workflows/cpp-backend.yml"
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install native dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake g++ git libpq-dev libssl-dev
+      - name: Configure
+        run: cmake -S cpp-backend -B build/cpp-backend -DCMAKE_BUILD_TYPE=Release
+      - name: Build
+        run: cmake --build build/cpp-backend --config Release --parallel 2
