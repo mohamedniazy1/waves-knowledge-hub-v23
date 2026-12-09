@@ -15,6 +15,18 @@ test('passwords use salted scrypt and constant-time comparison', () => {
   assert.match(server, /crypto\.randomBytes\(16\)/);
 });
 
+test('email OTP is mandatory before session creation and is time-limited', () => {
+  assert.match(server, /sendLoginOtp\\(/);
+  assert.match(server, /randomInt\\(0,1000000\\)/);
+  assert.match(server, /INTERVAL '5 minutes'/);
+  assert.match(server, /\/api\/auth\/verify-otp/);
+  assert.match(server, /\/api\/auth\/resend-otp/);
+  assert.match(server, /otpRequired:true/);
+  assert.match(schema, /CREATE TABLE IF NOT EXISTS auth_login_challenges/);
+  assert.match(frontend, /\/api\/auth\/verify-otp/);
+  assert.match(frontend, /otpChallengeId/);
+});
+
 test('session tokens are stored as hashes and expire', () => {
   assert.match(server, /digest\(t\)/);
   assert.match(server, /expires_at>NOW\(\)/);
