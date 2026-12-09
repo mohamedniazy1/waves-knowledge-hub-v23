@@ -10,7 +10,8 @@ Kernivo is an operations and knowledge workspace built on the existing secure fu
 - Database: PostgreSQL
 - Persistence: all operational modules are stored as JSONB records in PostgreSQL
 - API: `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/auth/me`, authenticated state endpoints, and `GET /api/health`
-- Authentication: seven-day, `HttpOnly`, `SameSite=Lax` server sessions; only a token hash is stored in PostgreSQL
+- Authentication: password plus mandatory email OTP at every login; OTP codes are six digits, expire after five minutes, are single-use, rate-limited, and stored only as salted hashes. Seven-day `HttpOnly`, `SameSite=Lax` server sessions are created only after OTP verification; only a token hash is stored in PostgreSQL.
+- Email delivery: Brevo transactional email API, configured with `BREVO_API_KEY`, `BREVO_SENDER_EMAIL`, and optional `BREVO_SENDER_NAME` environment variables. Keep credentials in Railway Variables; OTP login fails closed if email delivery is not configured.
 - Account security: every signed-in user can change their password; this invalidates the user’s other active sessions.
 - Security controls: authenticated write requests require CSRF protection and administrative security activity is recorded in PostgreSQL.
 - Defense in depth: API-wide and login-specific rate limits, same-origin checks for mutating API requests, constant-time CSRF token comparison, session rotation at login, a restrictive browser Content Security Policy, HSTS in production, and additional cross-origin/security response headers.
