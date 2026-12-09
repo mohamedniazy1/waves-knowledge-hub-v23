@@ -6,7 +6,22 @@ const modules=['articles','b2bCases','disputes','refunds','partners','yachts','t
 const permissions={admin:['state:read','state:write','admin:access'],editor:['state:read','state:write'],viewer:['state:read']};
 const loginAttempts=new Map(),LOGIN_WINDOW_MS=15*60*1000,MAX_LOGIN_ATTEMPTS=5;
 app.set('trust proxy',1);
-app.use((req,res,next)=>{res.set({'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','X-Frame-Options':'DENY','Referrer-Policy':'no-referrer','Permissions-Policy':'camera=(), microphone=(), geolocation=()'});next()});
+app.disable('x-powered-by');
+app.use((req,res,next)=>{
+ const headers={
+  'Cache-Control':'no-store',
+  'X-Content-Type-Options':'nosniff',
+  'X-Frame-Options':'DENY',
+  'Referrer-Policy':'no-referrer',
+  'Permissions-Policy':'camera=(), microphone=(), geolocation=(), payment=(), usb=()',
+  'Cross-Origin-Opener-Policy':'same-origin',
+  'Cross-Origin-Resource-Policy':'same-origin',
+  'X-Permitted-Cross-Domain-Policies':'none',
+  'Content-Security-Policy':"default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'"+(secure?'; upgrade-insecure-requests':'')
+ };
+ if(secure)headers['Strict-Transport-Security']='max-age=15552000; includeSubDomains';
+ res.set(headers);next()
+});
 app.use(express.json({limit:'10mb'}));
 const token=()=>crypto.randomBytes(32).toString('base64url'),digest=x=>crypto.createHash('sha256').update(x).digest('hex'),email=x=>String(x||'').trim().toLowerCase(),valid=x=>typeof x==='string'&&x.length>=12&&x.length<=1024;
 function hash(password){const salt=crypto.randomBytes(16).toString('hex');return salt+':'+crypto.scryptSync(password,salt,64).toString('hex')}
@@ -15,14 +30,59 @@ const user=u=>({id:u.id,email:u.email,name:u.name,role:u.role,permissions:permis
 function cookies(req){const out={};for(const part of String(req.headers.cookie||'').split(';')){const i=part.indexOf('=');if(i<1)continue;const key=part.slice(0,i).trim(),raw=part.slice(i+1);try{out[key]=decodeURIComponent(raw)}catch(_){out[key]=''}}return out}
 function cookie(res,name,value,httpOnly=false,maxAge=0){const a=[`${name}=${encodeURIComponent(value)}`,'Path=/','SameSite=Lax'];if(httpOnly)a.push('HttpOnly');if(secure)a.push('Secure');if(maxAge)a.push(`Max-Age=${maxAge}`);res.append('Set-Cookie',a.join('; '))}
 async function audit(action,actor,target,detail,req){await pool.query('INSERT INTO security_audit(action,actor_user_id,target_email,detail,ip_address) VALUES($1,$2,$3,$4,$5)',[action,actor||null,target||null,detail||null,req?.ip||null])}
-async function session(res,u,req){const t=token(),csrf=token();await pool.query("INSERT INTO user_sessions(token_hash,csrf_token,user_id,expires_at) VALUES($1,$2,$3,NOW()+INTERVAL '7 days')",[digest(t),csrf,u.id]);cookie(res,'waves_session',t,true,604800);cookie(res,'waves_csrf',csrf,false,604800);await audit('LOGIN',u.id,u.email,'Session created',req)}
+async function session(res,u,req){
+ const previous=cookies(req).waves_session;
+ if(previous)await pool.query('DELETE FROM user_sessions WHERE token_hash=$1',[digest(previous)]);
+ const t=token(),csrf=token();
+ await pool.query("INSERT INTO user_sessions(token_hash,csrf_token,user_id,expires_at) VALUES($1,$2,$3,NOW()+INTERVAL '7 days')",[digest(t),csrf,u.id]);
+ cookie(res,'waves_session',t,true,604800);cookie(res,'waves_csrf',csrf,false,604800);
+ await audit('LOGIN',u.id,u.email,'Session created; prior browser session rotated',req)
+}
 async function load(req,res,next){try{const t=cookies(req).waves_session;if(!t)return next();const q=await pool.query("SELECT u.*,s.csrf_token FROM user_sessions s JOIN app_users u ON u.id=s.user_id WHERE s.token_hash=$1 AND s.expires_at>NOW()",[digest(t)]);if(q.rows[0]?.is_active)req.auth={user:q.rows[0],csrf:q.rows[0].csrf_token,hash:digest(t)};next()}catch(e){next(e)}}
 const auth=(req,res,next)=>req.auth?next():res.status(401).json({error:'يجب تسجيل الدخول أولاً'});
 const allowed=p=>(req,res,next)=>permissions[req.auth.user.role]?.includes(p)?next():res.status(403).json({error:'لا تملك الصلاحية المطلوبة'});
-const csrf=(req,res,next)=>req.get('X-CSRF-Token')===req.auth.csrf?next():res.status(403).json({error:'طلب الحماية غير صالح؛ أعد تسجيل الدخول'});
+function safeEqual(a,b){
+ if(typeof a!=='string'||typeof b!=='string')return false;
+ const left=Buffer.from(a),right=Buffer.from(b);
+ return left.length===right.length&&crypto.timingSafeEqual(left,right)
+}
+const csrf=(req,res,next)=>safeEqual(req.get('X-CSRF-Token'),req.auth.csrf)?next():res.status(403).json({error:'طلب الحماية غير صالح؛ أعد تسجيل الدخول'});
 function loginKey(req,e){return `${req.ip}:${e}`}
 function blocked(req,e){const k=loginKey(req,e),x=loginAttempts.get(k);if(!x)return false;if(Date.now()-x.first>LOGIN_WINDOW_MS){loginAttempts.delete(k);return false}return x.count>=MAX_LOGIN_ATTEMPTS}
 function failedLogin(req,e){const now=Date.now(),k=loginKey(req,e),x=loginAttempts.get(k);if(!x||now-x.first>LOGIN_WINDOW_MS)loginAttempts.set(k,{first:now,count:1});else x.count++;if(loginAttempts.size>10000){for(const [key,value] of loginAttempts)if(now-value.first>LOGIN_WINDOW_MS)loginAttempts.delete(key);while(loginAttempts.size>10000)loginAttempts.delete(loginAttempts.keys().next().value)}}
+function rateLimit({windowMs,max,message}){
+ const buckets=new Map();
+ return (req,res,next)=>{
+  const now=Date.now(),key=req.ip||'unknown';
+  let bucket=buckets.get(key);
+  if(!bucket||now-bucket.startedAt>=windowMs){bucket={startedAt:now,count:0};buckets.set(key,bucket)}
+  bucket.count++;
+  if(bucket.count>max){
+   const retry=Math.max(1,Math.ceil((windowMs-(now-bucket.startedAt))/1000));
+   res.set('Retry-After',String(retry));
+   return res.status(429).json({error:message||'طلبات كثيرة. حاول مرة أخرى بعد قليل'});
+  }
+  if(buckets.size>20000){
+   for(const [k,v] of buckets)if(now-v.startedAt>=windowMs)buckets.delete(k);
+   while(buckets.size>20000)buckets.delete(buckets.keys().next().value);
+  }
+  next()
+ }
+}
+function sameOrigin(req,res,next){
+ const method=req.method.toUpperCase();
+ if(!['POST','PUT','PATCH','DELETE'].includes(method))return next();
+ if(req.get('Sec-Fetch-Site')==='cross-site')return res.status(403).json({error:'تم رفض طلب من مصدر خارجي'});
+ const origin=req.get('Origin');
+ if(origin){
+  try{if(new URL(origin).host!==req.get('host'))return res.status(403).json({error:'مصدر الطلب غير موثوق'})}
+  catch(_){return res.status(403).json({error:'مصدر الطلب غير صالح'})}
+ }
+ next()
+}
+app.use('/api',rateLimit({windowMs:15*60*1000,max:300,message:'تم تجاوز الحد المسموح لطلبات الخدمة. حاول بعد 15 دقيقة'}));
+app.use('/api/auth/login',rateLimit({windowMs:15*60*1000,max:10,message:'محاولات تسجيل الدخول كثيرة من هذا الاتصال. حاول بعد 15 دقيقة'}));
+app.use('/api',sameOrigin);
 app.use(load);
 app.post('/api/auth/login',async(req,res,next)=>{try{const body=req.body||{},e=email(body.email),password=body.password;if(!e||e.length>254||typeof password!=='string'||password.length>1024){return res.status(400).json({error:'تحقق من البريد وكلمة المرور'})}if(blocked(req,e))return res.status(429).json({error:'تم إيقاف المحاولات مؤقتًا. أعد المحاولة بعد 15 دقيقة'});const q=await pool.query('SELECT * FROM app_users WHERE email=$1',[e]),u=q.rows[0];if(!u||!u.is_active||!verify(password,u.password_hash)){failedLogin(req,e);await audit('LOGIN_FAILED',null,e,'Invalid credentials',req);return res.status(401).json({error:'البريد أو كلمة المرور غير صحيحين'})}loginAttempts.delete(loginKey(req,e));await pool.query('UPDATE app_users SET last_login_at=NOW() WHERE id=$1',[u.id]);await session(res,u,req);res.json({user:user(u)})}catch(e){next(e)}});
 app.get('/api/auth/me',auth,(req,res)=>res.json({user:user(req.auth.user)}));
