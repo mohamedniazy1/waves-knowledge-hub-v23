@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
-<meta name="description" content="Waves Knowledge Hub V32 - Task Operations & Reporting">
-<title>WAVES KNOWLEDGE HUB V32</title>
+<meta name="description" content="Kernivo — Operations & Knowledge Workspace">
+<title>KERNIVO — OPERATIONS WORKSPACE</title>
 <style>
 :root{
   --bg:#f5f7fb;--surface:#fff;--surface2:#f8fafc;--hover:#f1f5f9;--text:#172033;
@@ -698,6 +698,108 @@ html[dir="ltr"] .event:before{right:auto;left:-21px}
  .nav-item,.kpi,.btn,.case-card{transition:none!important}
 }
 
+
+/* KERNIVO — product identity and interface system */
+:root{
+ --bg:#f2f6f8;--surface:#ffffff;--surface2:#f7fafb;--hover:#eaf2f4;
+ --text:#142b3a;--text2:#536b78;--muted:#8296a0;--border:#dfe9ec;
+ --primary:#087f82;--primary2:#06676c;--blue:#3978ad;--green:#15966f;
+ --red:#d65353;--purple:#7664bd;--cyan:#18a6ad;
+ --shadow:0 10px 30px rgba(17,52,65,.07);--radius:16px;
+}
+[data-theme="dark"]{
+ --bg:#0b1821;--surface:#122631;--surface2:#172f3b;--hover:#203d49;
+ --text:#eaf4f5;--text2:#b3c8cc;--muted:#819ba1;--border:#29434d;
+ --primary:#40c0b5;--primary2:#269d98;--blue:#75a9d2;--green:#48c69a;
+ --red:#f07878;--purple:#a897e8;--cyan:#58d0d1;
+ --shadow:0 12px 34px rgba(0,0,0,.22);
+}
+html,body,.app,.main{background:var(--bg);color:var(--text)}
+body{font-family:Inter,"Segoe UI",Tahoma,Arial,sans-serif}
+.sidebar{
+ width:264px;background:linear-gradient(180deg,#102d3b 0%,#123b48 58%,#10515a 100%);
+ color:#edf8f8;border:0;box-shadow:8px 0 32px rgba(7,34,46,.08)
+}
+.brand{height:82px;padding:16px 17px;border-bottom:1px solid rgba(255,255,255,.1)}
+.logo,.auth-logo{
+ background:linear-gradient(145deg,#50d0c2,#087f82);color:#073640;
+ border:1px solid rgba(255,255,255,.24);box-shadow:0 8px 20px rgba(4,34,44,.2)
+}
+.logo{font-weight:950;font-size:23px}
+.brand-title{font-size:15px!important;letter-spacing:1.6px!important;color:#f6ffff!important}
+.brand-sub{font-size:10px;color:#a9c7cd}
+.nav{padding:16px 12px}
+.group{margin-bottom:20px}
+.group-title{color:#84afb7;font-size:9px;letter-spacing:1.1px}
+.nav-item{min-height:42px;margin:3px 0;padding:10px 12px;border-radius:11px;color:#c7dce0}
+.nav-item:hover{background:rgba(255,255,255,.09);color:#fff}
+.nav-item.active{background:linear-gradient(100deg,rgba(64,192,181,.27),rgba(64,192,181,.09));color:#fff;box-shadow:inset 3px 0 #55d4c7}
+html[dir="rtl"] .nav-item.active{box-shadow:inset -3px 0 #55d4c7}
+.profile{border-top:1px solid rgba(255,255,255,.1)}
+.profile-name{color:#f5ffff}.profile-role{color:#a9c7cd}
+.header{height:70px;background:var(--surface);border-color:var(--border);padding-inline:24px}
+.searchbar{border-radius:12px;background:var(--surface2);border-color:var(--border)}
+.content{padding:26px 28px 36px}
+.page-title{font-size:25px;letter-spacing:-.55px}
+.kpi,.panel,.toolbar,.metric,.stage{border-color:var(--border);border-radius:16px;box-shadow:var(--shadow)}
+.kpi{position:relative;overflow:hidden}
+.kpi:before{content:"";position:absolute;inset:0 0 auto;height:3px;background:linear-gradient(90deg,var(--primary),transparent)}
+.kpi-icon{color:var(--primary)}
+.panel-head{background:var(--surface2);border-color:var(--border)}
+.input,.select,.textarea{background:var(--surface2);border-color:var(--border);border-radius:10px}
+.input:focus,.select:focus,.textarea:focus{border-color:var(--primary);box-shadow:0 0 0 3px color-mix(in srgb,var(--primary) 14%,transparent)}
+.btn{border-radius:10px;min-height:38px}
+.btn-primary{background:linear-gradient(110deg,#0b9293,#086f75);color:#fff;box-shadow:0 6px 16px rgba(8,127,130,.17)}
+.btn-primary:hover{background:linear-gradient(110deg,#0c9fa0,#087b80);transform:translateY(-1px)}
+.table th{background:var(--surface2);color:var(--muted)}
+.table td{line-height:1.65}
+.table tbody tr:hover td{background:color-mix(in srgb,var(--primary) 5%,var(--surface))}
+.case-card{border-radius:12px}
+.modal,.drawer{border-color:var(--border);box-shadow:0 25px 80px rgba(6,28,40,.2)}
+/* Login is a branded product entry point, not a generic sign-in box. */
+.auth-screen{
+ background:
+  radial-gradient(circle at 12% 18%,rgba(63,197,185,.2),transparent 28%),
+  radial-gradient(circle at 88% 84%,rgba(53,126,163,.2),transparent 30%),
+  linear-gradient(135deg,#091c29 0%,#103a49 58%,#0b5558 100%);
+}
+.auth-card{
+ width:min(980px,100%);min-height:570px;padding:16px;gap:0 20px;
+ grid-template-columns:1.02fr .98fr;grid-template-rows:1fr auto;
+ border:1px solid rgba(255,255,255,.38);border-radius:26px;
+ box-shadow:0 35px 110px rgba(0,0,0,.38);background:#fff
+}
+.auth-brand{
+ min-height:400px;padding:42px 36px;border-radius:18px;
+ background:
+  radial-gradient(circle at 18% 15%,rgba(255,255,255,.2),transparent 30%),
+  linear-gradient(145deg,#12394b 0%,#087f82 62%,#0b686d 100%);
+}
+.auth-logo{width:62px;height:62px;border-radius:18px;font-size:31px;font-weight:950}
+.auth-title{font-size:27px;letter-spacing:-.7px;color:#fff}
+.auth-sub{font-size:12px;color:rgba(255,255,255,.8)}
+.auth-form{padding:38px 30px;gap:18px}
+.auth-form:before{content:"Welcome to your workspace";font-size:25px;color:#142e3b;font-weight:950;letter-spacing:-.6px}
+html[lang="ar"] .auth-form:before{content:"مرحباً بعودتك إلى مساحة العمل"}
+.auth-form label{color:#314d5b;font-size:11px;font-weight:850}
+.auth-form input{padding:14px;border:1px solid #dbe6e9;border-radius:11px;background:#f7fafb;color:#142e3b}
+.auth-form input:focus{border-color:#087f82;box-shadow:0 0 0 4px rgba(8,127,130,.12)}
+.auth-form .btn{min-height:46px;font-size:12px}
+.auth-help{color:#758b94}
+@media(max-width:760px){
+ .sidebar{width:min(290px,86vw)}
+ .header{padding-inline:12px}
+ .content{padding:15px 13px 26px}
+ .auth-card{width:min(460px,100%);min-height:0;padding:12px;grid-template-columns:1fr;grid-template-rows:auto auto auto;grid-template-areas:"brand" "form" "help";gap:0}
+ .auth-brand{min-height:160px;padding:23px;border-radius:15px}
+ .auth-logo{width:48px;height:48px;font-size:25px}
+ .auth-title{font-size:21px}
+ .auth-form{padding:28px 12px 20px;gap:15px}
+ .auth-form:before{font-size:21px}
+ .auth-help{padding:14px 12px 8px}
+}
+@media(max-width:480px){.page-title{font-size:21px}.kpis{gap:9px}}
+
 </style>
 </head>
 <body>
@@ -706,7 +808,7 @@ html[dir="ltr"] .event:before{right:auto;left:-21px}
 <aside class="sidebar" id="sidebar">
   <div class="brand">
     <div class="logo">≈</div>
-    <div class="brand-text"><div class="brand-title">WAVES KNOWLEDGE HUB</div><div class="brand-sub">V32 • Enterprise Operations</div></div>
+    <div class="brand-text"><div class="brand-title">KERNIVO</div><div class="brand-sub">Operations Workspace</div></div>
     <button class="action" onclick="toggleSidebar()" title="طي القائمة">☰</button>
   </div>
   <nav class="nav">
@@ -848,7 +950,7 @@ html[dir="ltr"] .event:before{right:auto;left:-21px}
 <!-- COPILOT -->
 <section class="view" id="view-copilot">
   <div class="page-head"><div><div class="eyebrow">AI OPERATIONS</div><h1 class="page-title">AI Operations Copilot</h1><div class="page-desc">مساعد محلي تجريبي يحلل بيانات V25 ويقترح إجراءات. لا توجد API خارجية.</div></div></div>
-  <div class="panel chat"><div class="chat-log" id="chatLog"><div class="msg"><div class="msg-avatar">AI</div><div class="bubble"><b>أهلاً بك في Waves V25.</b><br>أستطيع تحليل الحالات الحرجة، SLA، النزاعات، refunds، الشركاء واليخوت من بيانات النظام التجريبية.<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:9px"><button class="mini" onclick="askCopilot('ما هي الحالات الحرجة؟')">الحالات الحرجة</button><button class="mini" onclick="askCopilot('ما أكثر أسباب النزاعات؟')">أسباب النزاعات</button><button class="mini" onclick="askCopilot('ما إجمالي refunds المعلقة؟')">Refunds</button><button class="mini" onclick="askCopilot('أي شريك لديه أعلى إلغاء؟')">الشركاء</button></div></div></div></div><div class="chat-input"><input id="copilotInput" class="input search-input" placeholder="اسأل عن العمليات..." onkeydown="if(event.key==='Enter')sendCopilot()"><button class="btn btn-purple" onclick="sendCopilot()">إرسال ✦</button></div></div>
+  <div class="panel chat"><div class="chat-log" id="chatLog"><div class="msg"><div class="msg-avatar">AI</div><div class="bubble"><b>مرحباً بك في Kernivo.</b><br>أستطيع تحليل الحالات الحرجة، SLA، النزاعات، refunds، الشركاء واليخوت من بيانات النظام التجريبية.<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:9px"><button class="mini" onclick="askCopilot('ما هي الحالات الحرجة؟')">الحالات الحرجة</button><button class="mini" onclick="askCopilot('ما أكثر أسباب النزاعات؟')">أسباب النزاعات</button><button class="mini" onclick="askCopilot('ما إجمالي refunds المعلقة؟')">Refunds</button><button class="mini" onclick="askCopilot('أي شريك لديه أعلى إلغاء؟')">الشركاء</button></div></div></div></div><div class="chat-input"><input id="copilotInput" class="input search-input" placeholder="اسأل عن العمليات..." onkeydown="if(event.key==='Enter')sendCopilot()"><button class="btn btn-purple" onclick="sendCopilot()">إرسال ✦</button></div></div>
 </section>
 
 <!-- NOTIFICATIONS -->
@@ -893,7 +995,7 @@ html[dir="ltr"] .event:before{right:auto;left:-21px}
 <div class="toast" id="toast"></div>
 <div class="auth-screen" id="authScreen">
   <form class="auth-card" id="loginForm">
-    <div class="auth-brand"><div class="auth-logo">≈</div><div><div class="auth-title">Waves Knowledge Hub</div><div class="auth-sub">V32 · Secure Sign In</div></div></div>
+    <div class="auth-brand"><div class="auth-logo">≈</div><div><div class="auth-title">Kernivo</div><div class="auth-sub">Secure Workspace Access</div></div></div>
     <div class="auth-form"><label>البريد الإلكتروني<input id="loginEmail" type="email" autocomplete="username" required></label><label>كلمة المرور<input id="loginPassword" type="password" autocomplete="current-password" required></label><div class="auth-error" id="authError"></div><button class="btn btn-primary" type="submit" id="loginButton">تسجيل الدخول</button></div>
     <div class="auth-help">يتم تحديد الميزات المتاحة وفق دور المستخدم. اطلب من مسؤول النظام إنشاء حسابك أو تزويدك ببيانات الدخول.</div>
   </form>
@@ -1609,7 +1711,7 @@ function exportCSV(){
  state.refunds.forEach(x=>rows.push(["Refund",x.id,[x.booking,x.customer,x.reason].filter(Boolean).join(" / "),x.status,"","Finance","",x.amount]));
  (Array.isArray(state.tasks)?state.tasks:[]).forEach(x=>rows.push(["Task",x.id,x.title,x.status,x.priority,x.assigned,x.dueDate,""]));
  const csv=rows.map(r=>r.map(v=>`"${String(v??"").replace(/"/g,'""')}"`).join(",")).join("\n");
- const blob=new Blob(["\ufeff"+csv],{type:"text/csv;charset=utf-8"}),a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="waves-v31-operations-export.csv";a.click();URL.revokeObjectURL(a.href);toast("تم تصدير سجلات العمليات والمهام CSV")}
+ const blob=new Blob(["\ufeff"+csv],{type:"text/csv;charset=utf-8"}),a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="kernivo-operations-export.csv";a.click();URL.revokeObjectURL(a.href);toast("تم تصدير سجلات العمليات والمهام CSV")}
 
 /* =========================
    V26 BILINGUAL UI LAYER
