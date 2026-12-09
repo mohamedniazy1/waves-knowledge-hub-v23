@@ -1166,7 +1166,8 @@ function badge(status){
 }
 function log(action,module,entity,detail){state.auditLogs.unshift({user:"Mohamed Niazy",action,module,entity,detail,time:new Date().toLocaleString("en-GB")});state.auditLogs=state.auditLogs.slice(0,150);save();renderAudit()}
 function toast(t){const x=document.getElementById("toast");x.textContent=t;x.classList.add("show");setTimeout(()=>x.classList.remove("show"),2200)}
-function statusSla(c){if(c.slaHours<=2)return "SLA Risk";if(c.slaHours<=5)return "Warning";return "Healthy"}
+function hasRecordedSla(c){return c?.slaHours!==null&&c?.slaHours!==undefined&&c.slaHours!==""&&Number.isFinite(Number(c.slaHours))}
+function statusSla(c){if(!hasRecordedSla(c))return "No SLA";const hours=Number(c.slaHours);if(hours<=2)return "SLA Risk";if(hours<=5)return "Warning";return "Healthy"}
 
 /* =========================
    NAVIGATION
@@ -1204,14 +1205,17 @@ document.addEventListener("keydown",e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLower
    OVERVIEW
 ========================= */
 function metrics(){
- const open=state.b2bCases.filter(c=>!["Completed","Post Operation"].includes(c.status)).length;
- const risk=state.b2bCases.filter(c=>statusSla(c)==="SLA Risk").length;
+ const activeCases=state.b2bCases.filter(c=>!["Completed","Post Operation"].includes(c.status));
+ const open=activeCases.length;
+ const knownSla=activeCases.filter(hasRecordedSla);
+ const risk=activeCases.filter(c=>statusSla(c)==="SLA Risk").length;
+ const aboveThreshold=knownSla.filter(c=>Number(c.slaHours)>2).length;
+ const bufferPct=knownSla.length?Math.round(aboveThreshold/knownSla.length*100):"N/A";
  const disputes=state.disputes.filter(d=>!["Resolved","Closed"].includes(d.status)).length;
  const refunds=state.refunds.filter(r=>!["Completed","Rejected"].includes(r.status)).length;
- const revenue=state.b2bCases.reduce((a,c)=>a+c.price,0);
- const pendingAmount=state.refunds.filter(r=>!["Completed","Rejected"].includes(r.status)).reduce((a,r)=>a+r.amount,0);
- const compliant=state.b2bCases.filter(c=>statusSla(c)!=="SLA Risk").length;
- return {open,risk,disputes,refunds,revenue,pendingAmount,compliance:state.b2bCases.length?Math.round(compliant/state.b2bCases.length*100):0}
+ const revenue=state.b2bCases.reduce((a,c)=>a+(Number(c.price)||0),0);
+ const pendingAmount=state.refunds.filter(r=>!["Completed","Rejected"].includes(r.status)).reduce((a,r)=>a+(Number(r.amount)||0),0);
+ return {open,risk,disputes,refunds,revenue,pendingAmount,bufferPct}
 }
 
 function todayISO(){const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`}
@@ -1224,15 +1228,15 @@ function updateOverviewDate(){
 
 function renderOverview(){
  updateOverviewDate();
- const m=metrics();document.getElementById("headerSla").textContent=m.compliance+"%";
+ const m=metrics();document.getElementById("headerSla").textContent=m.bufferPct==="N/A"?"N/A":m.bufferPct+"%";
  document.getElementById("overviewKpis").innerHTML=[
   ["Active Operations",m.open,"⚡","up","عرض Inbox","inbox"],["SLA At Risk",m.risk,"◷","down","عرض المخاطر","inbox"],
   ["Open Disputes",m.disputes,"⚖","down","النزاعات","disputes"],["Pending Refunds",m.refunds,"◈","warn","المالية","refunds"],
   ["Revenue at Risk",money(m.pendingAmount),"◆","warn","Refund exposure","refunds"],["Today's B2B",state.b2bCases.filter(c=>c.date===todayISO()).length,"▣","up","الحجوزات","b2b"],
-  ["SLA Compliance",m.compliance+"%","✓","up","Healthy target 95%","analytics"],["Knowledge Articles",state.articles.length,"▤","up","Knowledge Base","knowledge"]
+  ["Open Cases >2h",m.bufferPct==="N/A"?m.bufferPct:m.bufferPct+"%","◷","warn","Of open cases with recorded SLA","analytics"],["Knowledge Articles",state.articles.length,"▤","up","Knowledge Base","knowledge"]
  ].map(k=>`<div class="kpi" onclick="showView('${k[5]}')"><div class="kpi-top"><span>${k[0]}</span><span class="kpi-icon">${k[2]}</span></div><div class="kpi-value">${k[1]}</div><div class="trend ${k[3]}">${k[4]}</div></div>`).join("");
  document.getElementById("healthPanel").innerHTML=[
-  ["SLA Health",m.compliance,"bg-green"],["Operational Load",Math.min(96,Math.round(m.open/35*100)),"bg-amber"],["Escalation Risk",Math.min(100,m.disputes*4),"bg-red"],["Knowledge Coverage",(state.articles.length?Math.min(100,Math.round(state.articles.filter(a=>a.status==="Published").length/state.articles.length*100)):0),"bg-blue"]
+  ["Open SLA Buffer",m.bufferPct==="N/A"?0:m.bufferPct,"bg-green"],["Operational Load",Math.min(96,Math.round(m.open/35*100)),"bg-amber"],["Escalation Risk",Math.min(100,m.disputes*4),"bg-red"],["Knowledge Coverage",(state.articles.length?Math.min(100,Math.round(state.articles.filter(a=>a.status==="Published").length/state.articles.length*100)):0),"bg-blue"]
  ].map(x=>`<div class="health-row"><div class="health-line"><span>${x[0]}</span><b>${x[1]}%</b></div><div class="progress"><div class="bar ${x[2]}" style="width:${x[1]}%"></div></div></div>`).join("");
  document.getElementById("insights").innerHTML=`
  <div class="insight"><strong class="warn">⚠ Refund trend</strong><p>${m.refunds} refunds pending with exposure of ${money(m.pendingAmount)}.</p><div class="insight-actions"><button class="mini" onclick="showView('refunds')">تحقيق</button><button class="mini" onclick="openModal('article')">إنشاء مقال</button></div></div>
@@ -1295,7 +1299,7 @@ function renderB2B(){
  const q=(document.getElementById("b2bSearch")?.value||"").toLowerCase(),st=document.getElementById("b2bStage")?.value||"";
  const arr=state.b2bCases.filter(c=>(!q||JSON.stringify(c).toLowerCase().includes(q))&&(!st||c.status===st));
  const m=metrics();
- document.getElementById("b2bMetrics").innerHTML=[["Requests",state.b2bCases.length],["Confirmed",state.b2bCases.filter(c=>c.status==="Confirmed").length],["Conversion",Math.round(state.b2bCases.filter(c=>c.status==="Confirmed").length/state.b2bCases.length*100)+"%"],["Revenue",money(m.revenue)]].map(x=>`<div class="metric"><div class="l">${x[0]}</div><div class="v">${x[1]}</div></div>`).join("");
+ document.getElementById("b2bMetrics").innerHTML=[["Requests",state.b2bCases.length],["Confirmed",state.b2bCases.filter(c=>c.status==="Confirmed").length],["Conversion",(state.b2bCases.length?Math.round(state.b2bCases.filter(c=>c.status==="Confirmed").length/state.b2bCases.length*100)+"%":"N/A")],["Revenue",money(m.revenue)]].map(x=>`<div class="metric"><div class="l">${x[0]}</div><div class="v">${x[1]}</div></div>`).join("");
  if(b2bMode==="table"){document.getElementById("b2bContainer").innerHTML=`<div class="table-wrap"><table class="table"><thead><tr><th>ID</th><th>Partner</th><th>Customer</th><th>Yacht</th><th>Date</th><th>Guests</th><th>Price</th><th>Stage</th><th>SLA</th><th></th></tr></thead><tbody>${arr.map(c=>`<tr><td><b>${c.id}</b><br><span class="muted">${c.booking}</span></td><td>${esc(c.partner)}</td><td>${esc(c.customer)}</td><td>${esc(c.yacht)}</td><td>${c.date}<br>${c.time}</td><td>${c.guests}</td><td class="mono">${money(c.price)}</td><td>${badge(c.status)}</td><td>${badge(statusSla(c))}</td><td><button class="action" onclick="openCase('${c.id}')">↗</button></td></tr>`).join("")}</tbody></table></div>`}
  else document.getElementById("b2bContainer").innerHTML=`<div class="pipeline">${stages.map(stage=>`<div class="stage"><div class="stage-head"><span>${stage}</span><span class="badge badge-gray">${arr.filter(c=>c.status===stage).length}</span></div>${arr.filter(c=>c.status===stage).map(c=>`<div class="case-card" onclick="openCase('${c.id}')"><div class="case-title">${c.id} • ${esc(c.customer)}</div><div class="case-meta">${esc(c.partner)}<br>${esc(c.yacht)} • ${c.guests} guests<br>${badge(statusSla(c))}</div></div>`).join("")||`<div class="empty" style="padding:25px 5px">فارغ</div>`}</div>`).join("")}</div>`;
 }
@@ -1354,10 +1358,10 @@ function renderAnalytics(){
  const articles=Array.isArray(state.articles)?state.articles:[];
  const openCases=cases.filter(c=>!["Completed","Post Operation"].includes(c.status));
  const hasSla=c=>c.slaHours!==null&&c.slaHours!==undefined&&c.slaHours!==""&&Number.isFinite(Number(c.slaHours));
- const knownSlaCases=cases.filter(hasSla);
+ const knownSlaCases=openCases.filter(hasSla);
  const slaWithin=knownSlaCases.filter(c=>Number(c.slaHours)>2).length;
- const openSlaRisk=openCases.filter(c=>hasSla(c)&&Number(c.slaHours)<=2).length;
- const slaCompliance=knownSlaCases.length?Math.round(slaWithin/knownSlaCases.length*100):"N/A";
+ const openSlaRisk=knownSlaCases.filter(c=>Number(c.slaHours)<=2).length;
+ const slaBufferPct=knownSlaCases.length?Math.round(slaWithin/knownSlaCases.length*100):"N/A";
  const confirmed=cases.filter(c=>c.status==="Confirmed").length;
  const completedRefunds=refunds.filter(r=>r.status==="Completed").length;
  const resolvedCases=cases.map(c=>{
@@ -1371,13 +1375,13 @@ function renderAnalytics(){
  const conversion=cases.length?Math.round(confirmed/cases.length*100):0;
  const kpis=[
   ["Recorded B2B Value",money(revenue)],
-  ["SLA Within Threshold",slaCompliance==="N/A"?slaCompliance:slaCompliance+"%"],
+  ["Open Cases >2h",slaBufferPct==="N/A"?slaBufferPct:slaBufferPct+"%"],
   ["Avg. Resolution",avgResolution],
   ["Refund Completion",refundCompletion+"%"],
   ["B2B Confirmed",conversion+"%"],
   ["Open SLA Risk",openSlaRisk]
  ];
- document.getElementById("analyticsKpis").innerHTML=kpis.map(x=>'<div class="kpi"><div class="kpi-top"><span>'+x[0]+'</span><span>◫</span></div><div class="kpi-value">'+x[1]+'</div><div class="trend">Calculated from current records</div></div>').join("");
+ document.getElementById("analyticsKpis").innerHTML=kpis.map(x=>'<div class="kpi"><div class="kpi-top"><span>'+x[0]+'</span><span>◫</span></div><div class="kpi-value">'+x[1]+'</div><div class="trend">Current open cases only; not historical SLA compliance</div></div>').join("");
 
  const buckets=[
   {label:"Critical ≤1h",count:openCases.filter(c=>hasSla(c)&&Number(c.slaHours)<=1).length,color:"var(--red)"},
