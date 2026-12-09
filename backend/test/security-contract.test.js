@@ -81,3 +81,10 @@ test('offline changes require explicit confirmation before database overwrite', 
   assert.match(frontend, /downloadStateBackup\(serverData\.state,'server-backup'\)/);
   assert.match(frontend, /Sync Local Changes/);
 });
+
+test('frontend serializes full-state saves and persists immutable snapshots in order', () => {
+  assert.match(frontend, /let saveQueue=Promise\\.resolve\\(\\)/);
+  assert.match(frontend, /const snapshot=JSON\\.stringify\\(state\\)/);
+  assert.match(frontend, /saveQueue\\.catch\\(\\(\\)=>\\{\\}\\)\\.then\\(persist\\)/);
+  assert.match(frontend, /localStorage\\.setItem\\(storageKey,snapshot\\)/);
+});
