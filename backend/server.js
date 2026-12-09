@@ -85,6 +85,7 @@ app.use('/api/auth/login',rateLimit({windowMs:15*60*1000,max:10,message:'محا�
 app.use('/api',sameOrigin);
 app.use(load);
 async function sendLoginOtp(to,code){
+ if(process.env.NODE_ENV==='test'&&process.env.OTP_TEST_MODE==='true')return;
  const apiKey=process.env.BREVO_API_KEY,sender=process.env.BREVO_SENDER_EMAIL;
  if(!apiKey||!sender)throw new Error('Email OTP is not configured');
  const response=await fetch('https://api.brevo.com/v3/smtp/email',{method:'POST',headers:{'accept':'application/json','api-key':apiKey,'content-type':'application/json'},body:JSON.stringify({sender:{name:process.env.BREVO_SENDER_NAME||'Kernivo Security',email:sender},to:[{email:to}],subject:'Your Kernivo sign-in code',textContent:`Your Kernivo verification code is ${code}. It expires in 5 minutes. If you did not request this code, you can ignore this email.`,htmlContent:`<div style="font-family:Arial,sans-serif;max-width:520px;margin:auto;padding:24px;color:#172033"><h2>Kernivo sign-in verification</h2><p>Use this one-time code to finish signing in:</p><div style="font-size:32px;font-weight:700;letter-spacing:8px;padding:18px;background:#f2f5f9;border-radius:10px;text-align:center">${code}</div><p>This code expires in 5 minutes and can only be used once.</p><p>If you did not request this code, ignore this message.</p></div>`})});
@@ -93,7 +94,7 @@ async function sendLoginOtp(to,code){
 function otpDigest(challenge,code,salt){return digest(`${challenge}:${code}:${salt}`)}
 async function issueOtp(u,req){
  await pool.query('DELETE FROM auth_login_challenges WHERE expires_at<=NOW()');
- const challenge=token(),code=String(crypto.randomInt(0,1000000)).padStart(6,'0'),salt=crypto.randomBytes(16).toString('hex');
+ const challenge=token(),code=process.env.NODE_ENV==='test'&&process.env.OTP_TEST_MODE==='true'?'123456':String(crypto.randomInt(0,1000000)).padStart(6,'0'),salt=crypto.randomBytes(16).toString('hex');
  await pool.query('DELETE FROM auth_login_challenges WHERE user_id=$1',[u.id]);
  await pool.query("INSERT INTO auth_login_challenges(challenge_hash,user_id,code_hash,code_salt,expires_at,resend_after,ip_address) VALUES($1,$2,$3,$4,NOW()+INTERVAL '5 minutes',NOW()+INTERVAL '30 seconds',$5)",[digest(challenge),u.id,otpDigest(challenge,code,salt),salt,req.ip||null]);
  try{await sendLoginOtp(u.email,code)}catch(error){await pool.query('DELETE FROM auth_login_challenges WHERE challenge_hash=$1',[digest(challenge)]);throw error}
