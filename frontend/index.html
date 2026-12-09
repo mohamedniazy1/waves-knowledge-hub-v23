@@ -844,35 +844,45 @@ function downloadStateBackup(data,suffix){
 async function responseError(res){
  try{const body=await res.clone().json();return body.error||body.message||`HTTP ${res.status}`}catch(_){return `HTTP ${res.status}`}
 }
+let saveQueue=Promise.resolve();
 async function save(){
- if(!can('state:write')) return;
- if(window.__localPending){
-  try{localStorage.setItem(STORAGE,JSON.stringify(state));}catch(_){}
-  updateDbStatus();
-  return;
- }
- try{
-  const res=await fetch('/api/state',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(state)});
-  if(res.status===401){endSession();return}
-  if(!res.ok){
-   const reason=await responseError(res);
-   if(res.status===403){toast(`رفض الخادم الحفظ: ${reason}`);return}
-   if(res.status<500){toast(`تعذر حفظ التغييرات: ${reason}`);return}
-   throw new Error(reason);
-  }
-  try{localStorage.setItem(STORAGE,JSON.stringify(state))}catch(_){}
-  localStorage.removeItem(STORAGE_PENDING);
-  window.__localPending=false;
-  window.__dbConnected=true; updateDbStatus();
- }catch(e){
-  console.warn('API unavailable, saving local changes:',e);
-  try{
-   localStorage.setItem(STORAGE,JSON.stringify(state));
-   localStorage.setItem(STORAGE_PENDING,'1');
-   window.__localPending=true;
-  }catch(_){toast('تعذر حفظ نسخة محلية من التغييرات')}
-  window.__dbConnected=false; updateDbStatus();
- }
+  if(!can('state:write')) return;
+  const snapshot=JSON.stringify(state);
+  const userId=currentUser?.id,storageKey=STORAGE,pendingKey=STORAGE_PENDING;
+  const persist=async()=>{
+   if(!currentUser||currentUser.id!==userId||!can('state:write'))return;
+   if(window.__localPending){
+    try{localStorage.setItem(storageKey,snapshot)}catch(_){}
+    updateDbStatus();
+    return;
+   }
+   try{
+    const res=await fetch('/api/state',{method:'POST',headers:{'Content-Type':'application/json'},body:snapshot});
+    if(res.status===401){endSession();return}
+    if(!res.ok){
+     const reason=await responseError(res);
+     if(res.status===403){toast(`رفض الخادم الحفظ: ${reason}`);return}
+     if(res.status<500){toast(`تعذر حفظ التغييرات: ${reason}`);return}
+     throw new Error(reason);
+    }
+    try{localStorage.setItem(storageKey,snapshot)}catch(_){}
+    localStorage.removeItem(pendingKey);
+    window.__localPending=false;
+    window.__dbConnected=true; updateDbStatus();
+   }catch(e){
+    if(!currentUser||currentUser.id!==userId)return;
+    console.warn('API unavailable, saving local changes:',e);
+    try{
+     localStorage.setItem(storageKey,snapshot);
+     localStorage.setItem(pendingKey,'1');
+     window.__localPending=true;
+    }catch(_){toast('تعذر حفظ نسخة محلية من التغييرات')}
+    window.__dbConnected=false; updateDbStatus();
+   }
+  };
+  const queued=saveQueue.catch(()=>{}).then(persist);
+  saveQueue=queued;
+  return queued;
 }
 async function load(){
  try{
