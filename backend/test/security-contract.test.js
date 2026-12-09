@@ -16,8 +16,8 @@ test('passwords use salted scrypt and constant-time comparison', () => {
 });
 
 test('email OTP is mandatory before session creation and is time-limited', () => {
-  assert.match(server, /sendLoginOtp\\(/);
-  assert.match(server, /randomInt\\(0,1000000\\)/);
+  assert.ok(server.includes('sendLoginOtp('));
+  assert.ok(server.includes('randomInt(0,1000000)'));
   assert.match(server, /INTERVAL '5 minutes'/);
   assert.match(server, /\/api\/auth\/verify-otp/);
   assert.match(server, /\/api\/auth\/resend-otp/);
