@@ -36,6 +36,8 @@ test('PostgreSQL-backed login, CSRF, state persistence and logout', {
     env: {
       ...process.env,
       PORT: String(port),
+      NODE_ENV: 'test',
+      OTP_TEST_MODE: 'true',
       INITIAL_ADMIN_EMAIL: adminEmail,
       INITIAL_ADMIN_PASSWORD: adminPassword,
       INITIAL_ADMIN_NAME: 'WAVES CI Admin'
@@ -61,9 +63,17 @@ test('PostgreSQL-backed login, CSRF, state persistence and logout', {
     });
     assert.equal(login.status, 200);
     const loginData = await login.json();
-    assert.equal(loginData.user.role, 'admin');
+    assert.equal(loginData.otpRequired, true);
+    assert.ok(loginData.challengeId);
+    const verifiedLogin = await fetch(`${baseUrl}/api/auth/verify-otp`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ challengeId: loginData.challengeId, code: '123456' })
+    });
+    assert.equal(verifiedLogin.status, 200);
+    assert.equal((await verifiedLogin.json()).user.role, 'admin');
 
-    const setCookies = login.headers.getSetCookie();
+    const setCookies = verifiedLogin.headers.getSetCookie();
     const cookiePairs = setCookies.map(value => value.split(';', 1)[0]);
     const sessionCookie = cookiePairs.find(value => value.startsWith('waves_session='));
     const csrfCookie = cookiePairs.find(value => value.startsWith('waves_csrf='));
@@ -155,7 +165,15 @@ test('PostgreSQL-backed login, CSRF, state persistence and logout', {
         body: JSON.stringify({ email, password })
       });
       assert.equal(response.status, 200);
-      const pairs = response.headers.getSetCookie().map(value => value.split(';', 1)[0]);
+      const challenge = await response.json();
+      assert.equal(challenge.otpRequired, true);
+      const verified = await fetch(`${baseUrl}/api/auth/verify-otp`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ challengeId: challenge.challengeId, code: '123456' })
+      });
+      assert.equal(verified.status, 200);
+      const pairs = verified.headers.getSetCookie().map(value => value.split(';', 1)[0]);
       const session = pairs.find(value => value.startsWith('waves_session='));
       const csrf = pairs.find(value => value.startsWith('waves_csrf='));
       assert.ok(session);
