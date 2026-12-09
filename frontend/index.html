@@ -996,7 +996,8 @@ html[lang="ar"] .auth-form:before{content:"مرحباً بعودتك إلى مس
 <div class="auth-screen" id="authScreen">
   <form class="auth-card" id="loginForm">
     <div class="auth-brand"><div class="auth-logo">K</div><div><div class="auth-title">Kernivo</div><div class="auth-sub">Secure Workspace Access</div></div></div>
-    <div class="auth-form"><label>البريد الإلكتروني<input id="loginEmail" type="email" autocomplete="username" required></label><label>كلمة المرور<input id="loginPassword" type="password" autocomplete="current-password" required></label><div class="auth-error" id="authError"></div><button class="btn btn-primary" type="submit" id="loginButton">تسجيل الدخول</button></div>
+    <div class="auth-form" id="credentialsFields"><label>البريد الإلكتروني<input id="loginEmail" type="email" autocomplete="username" required></label><label>كلمة المرور<input id="loginPassword" type="password" autocomplete="current-password" required></label><div class="auth-error" id="authError"></div><button class="btn btn-primary" type="submit" id="loginButton">تسجيل الدخول</button></div>
+    <div class="auth-form" id="otpFields" style="display:none"><p id="otpMessage">أرسلنا رمز تحقق إلى بريدك الإلكتروني.</p><label>رمز التحقق المكوّن من 6 أرقام<input id="loginOtp" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6"></label><div class="auth-error" id="otpError"></div><button class="btn btn-primary" type="submit" id="otpVerifyButton">تأكيد الرمز</button><button class="btn" type="button" id="otpResendButton">إعادة إرسال الرمز</button></div>
     <div class="auth-help">يتم تحديد الميزات المتاحة وفق دور المستخدم. اطلب من مسؤول النظام إنشاء حسابك أو تزويدك ببيانات الدخول.</div>
   </form>
 </div>
@@ -1039,14 +1040,30 @@ function applyUser(){
  document.querySelectorAll('.requires-admin').forEach(x=>x.classList.toggle('role-hidden',!can('admin:access')));
  document.querySelectorAll('button[onclick*="openModal"],button[onclick*="resetDemo"]').forEach(x=>{const action=x.getAttribute('onclick')||'';const allowed=action.includes("openModal('password')")||action.includes("openModal('user')")?can('admin:access')||action.includes("openModal('password')"):can('state:write');x.disabled=!allowed;x.title=allowed?x.title:'لا تملك صلاحية التعديل'});
 }
+let otpChallengeId=null;
 async function login(event){
- event.preventDefault();const error=document.getElementById('authError'),button=document.getElementById('loginButton'),email=document.getElementById('loginEmail'),password=document.getElementById('loginPassword');error.textContent='';button.disabled=true;
- try{const r=await fetch('/api/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:email.value,password:password.value})});const data=await r.json();if(!r.ok)throw new Error(data.error||'تعذر تسجيل الدخول');currentUser=data.user;setStorageScope();applyUser();await load();}
+ event.preventDefault();
+ const credentials=document.getElementById('credentialsFields'),otpFields=document.getElementById('otpFields');
+ if(otpChallengeId){
+  const button=document.getElementById('otpVerifyButton'),error=document.getElementById('otpError'),code=document.getElementById('loginOtp');error.textContent='';button.disabled=true;
+  try{const r=await fetch('/api/auth/verify-otp',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({challengeId:otpChallengeId,code:code.value.trim()})});const data=await r.json();if(!r.ok)throw new Error(data.error||'تعذر التحقق من الرمز');otpChallengeId=null;currentUser=data.user;setStorageScope();applyUser();await load();}
+  catch(e){error.textContent=e.message}finally{button.disabled=false}
+  return;
+ }
+ const error=document.getElementById('authError'),button=document.getElementById('loginButton'),email=document.getElementById('loginEmail'),password=document.getElementById('loginPassword');error.textContent='';button.disabled=true;
+ try{const r=await fetch('/api/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:email.value,password:password.value})});const data=await r.json();if(!r.ok)throw new Error(data.error||'تعذر تسجيل الدخول');if(!data.otpRequired||!data.challengeId)throw new Error('تعذر بدء التحقق بخطوتين');otpChallengeId=data.challengeId;document.getElementById('otpMessage').textContent='أرسلنا رمز تحقق إلى '+data.maskedEmail+'. الرمز صالح لمدة 5 دقائق.';credentials.style.display='none';otpFields.style.display='';document.getElementById('loginOtp').focus();}
  catch(e){error.textContent=e.message}finally{button.disabled=false}
 }
+async function resendLoginOtp(){
+ const button=document.getElementById('otpResendButton'),error=document.getElementById('otpError');button.disabled=true;error.textContent='';
+ try{const r=await fetch('/api/auth/resend-otp',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({challengeId:otpChallengeId})});const data=await r.json();if(!r.ok)throw new Error(data.error||'تعذر إعادة إرسال الرمز');error.textContent='تم إرسال رمز جديد إلى بريدك الإلكتروني.';document.getElementById('loginOtp').value='';}
+ catch(e){error.textContent=e.message}finally{button.disabled=false}
+}
+
 async function bootstrapAuth(){try{const r=await fetch('/api/auth/me');if(!r.ok)return;const data=await r.json();currentUser=data.user;setStorageScope();applyUser();await load()}catch(_){}}
 async function logout(){try{await fetch('/api/auth/logout',{method:'POST'})}finally{currentUser=null;setStorageScope();window.__localPending=false;document.body.classList.remove('authenticated');const password=document.getElementById('loginPassword'),email=document.getElementById('loginEmail');password.value='';email.focus()}}
 document.getElementById('loginForm').addEventListener('submit',login);
+document.getElementById('otpResendButton').addEventListener('click',resendLoginOtp);
 function endSession(message='انتهت الجلسة، سجّل الدخول مجددًا'){
  currentUser=null;setStorageScope();window.__localPending=false;document.body.classList.remove('authenticated');document.getElementById('loginPassword').value='';document.getElementById('loginEmail').focus();if(message)toast(message);
 }
