@@ -1,8 +1,8 @@
-# Waves Knowledge Hub V30 — Enterprise Operations Platform
+# Kernivo — Operations & Knowledge Workspace
 
-V30 preserves the secure V25 full-stack foundation and adds a redesigned operations interface plus task and SLA workspaces:
+Kernivo is an operations and knowledge workspace built on the existing secure full-stack foundation. This release begins the product rebrand while preserving the established application architecture:
 
-- Frontend: responsive bilingual V30 interface with light/dark themes
+- Frontend: responsive bilingual interface with light/dark themes
 - Operations workspace: overview, inbox, B2B CRM, disputes, knowledge, yachts, partners, refunds, analytics, notifications, audit and administration
 - Task management: creates and tracks tasks using the existing `tasks` JSONB module; supports assignee, priority, due date, status, filters and retained cancellation history
 - SLA watchlist: surfaces open B2B records using the currently stored `slaHours` field; it is a stored-value monitor, not yet a wall-clock SLA timer
@@ -78,10 +78,19 @@ ${{Postgres.DATABASE_URL}}
 Replace `Postgres` with the exact name of your PostgreSQL service if it is named differently. Use the internal service reference, not `localhost` and not a URL copied from the frontend.
 4. Save the variable and redeploy the API service. Keep the existing PostgreSQL service and its volume; do not delete or recreate the database.
 
-The startup log should report `Connecting to PostgreSQL host: <database-host>` and then `Waves Knowledge Hub V30 running on port ...`. If `DATABASE_URL` is missing or invalid, startup now stops with an explicit configuration error instead of attempting localhost.
+The startup log should report `Connecting to PostgreSQL host: <database-host>` and then `Kernivo running on port ...`. If `DATABASE_URL` is missing or invalid, startup now stops with an explicit configuration error instead of attempting localhost.
 
 ## Important production note
 
 Do not put PostgreSQL credentials inside the frontend. Credentials stay in the backend `.env` / server environment.
 
 For production, serve over HTTPS and set `COOKIE_SECURE=true`; use a managed secret store for all credentials, backups, migrations, CSRF protection if cross-site flows are introduced, and per-record CRUD endpoints before exposing the system publicly. The initial-admin variables are used only when that email does not already exist; remove them after provisioning.
+
+
+## Product identity
+
+- Product name: **Kernivo**
+- Positioning: Operations & Knowledge Workspace
+- The existing database, authentication, session security, roles and permissions remain in place during the rebrand.
+- Existing storage keys and security cookie names are intentionally retained for backward compatibility; they are implementation identifiers, not user-facing branding.
+- The Kernivo name is a product working name. Trademark and domain availability have not been legally cleared.
