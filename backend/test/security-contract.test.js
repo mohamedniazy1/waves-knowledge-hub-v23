@@ -15,6 +15,18 @@ test('passwords use salted scrypt and constant-time comparison', () => {
   assert.match(server, /crypto\.randomBytes\(16\)/);
 });
 
+test('email OTP is mandatory before session creation and is time-limited', () => {
+  assert.ok(server.includes('sendLoginOtp('));
+  assert.ok(server.includes('randomInt(0,1000000)'));
+  assert.match(server, /INTERVAL '5 minutes'/);
+  assert.match(server, /\/api\/auth\/verify-otp/);
+  assert.match(server, /\/api\/auth\/resend-otp/);
+  assert.match(server, /otpRequired:true/);
+  assert.match(schema, /CREATE TABLE IF NOT EXISTS auth_login_challenges/);
+  assert.match(frontend, /\/api\/auth\/verify-otp/);
+  assert.match(frontend, /otpChallengeId/);
+});
+
 test('session tokens are stored as hashes and expire', () => {
   assert.match(server, /digest\(t\)/);
   assert.match(server, /expires_at>NOW\(\)/);
@@ -23,7 +35,9 @@ test('session tokens are stored as hashes and expire', () => {
 });
 
 test('state-changing authenticated requests require CSRF validation', () => {
-  assert.match(server, /const csrf=\(req,res,next\)=>req\.get\('X-CSRF-Token'\)===req\.auth\.csrf/);
+  assert.match(server, /function safeEqual\(a,b\)/);
+  assert.match(server, /crypto\.timingSafeEqual\(left,right\)/);
+  assert.match(server, /const csrf=\(req,res,next\)=>safeEqual\(req\.get\('X-CSRF-Token'\),req\.auth\.csrf\)/);
   assert.match(server, /app\.post\('\/api\/state',auth,allowed\('state:write'\),csrf/);
   assert.match(frontend, /headers\.set\('X-CSRF-Token',token\)/);
 });
