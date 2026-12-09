@@ -13,6 +13,8 @@ Kernivo is an operations and knowledge workspace built on the existing secure fu
 - Authentication: seven-day, `HttpOnly`, `SameSite=Lax` server sessions; only a token hash is stored in PostgreSQL
 - Account security: every signed-in user can change their password; this invalidates the user’s other active sessions.
 - Security controls: authenticated write requests require CSRF protection and administrative security activity is recorded in PostgreSQL.
+- Defense in depth: API-wide and login-specific rate limits, same-origin checks for mutating API requests, constant-time CSRF token comparison, session rotation at login, a restrictive browser Content Security Policy, HSTS in production, and additional cross-origin/security response headers.
+- Rate-limit scope: the current limiter is process-local and appropriate for the current single-app-replica deployment. If the app is scaled to multiple replicas, move rate-limit counters to a shared store before relying on a global per-IP limit.
 - Request protection: all authenticated data-changing API requests require a per-session CSRF token, automatically handled by the V25 frontend.
 - Roles: `admin` (all access), `editor` (read/write operations), `viewer` (read-only)
 - Administration: an administrator can create accounts, change other users’ roles, or enable/disable their access from **Administration → Users & Access**. Changes revoke that user’s active sessions.
