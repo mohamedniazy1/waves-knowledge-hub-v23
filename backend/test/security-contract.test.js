@@ -81,3 +81,16 @@ test('offline changes require explicit confirmation before database overwrite', 
   assert.match(frontend, /downloadStateBackup\(serverData\.state,'server-backup'\)/);
   assert.match(frontend, /Sync Local Changes/);
 });
+
+
+test('SLA indicators only use open cases with an explicitly recorded numeric SLA value', () => {
+  assert.match(frontend, /function hasRecordedSla\(c\)/);
+  assert.match(frontend, /const knownSla=activeCases\.filter\(hasRecordedSla\)/);
+  assert.match(frontend, /const knownSlaCases=openCases\.filter\(hasSla\)/);
+  assert.match(frontend, /Open Cases >2h/);
+  assert.doesNotMatch(frontend, /SLA Compliance",m\.compliance/);
+});
+
+test('missing SLA values are not incorrectly classified as SLA risk', () => {
+  assert.match(frontend, /if\(!hasRecordedSla\(c\)\)return "No SLA"/);
+});
