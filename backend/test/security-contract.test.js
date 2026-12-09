@@ -23,7 +23,9 @@ test('session tokens are stored as hashes and expire', () => {
 });
 
 test('state-changing authenticated requests require CSRF validation', () => {
-  assert.match(server, /const csrf=\(req,res,next\)=>req\.get\('X-CSRF-Token'\)===req\.auth\.csrf/);
+  assert.match(server, /function safeEqual\(a,b\)/);
+  assert.match(server, /crypto\.timingSafeEqual\(left,right\)/);
+  assert.match(server, /const csrf=\(req,res,next\)=>safeEqual\(req\.get\('X-CSRF-Token'\),req\.auth\.csrf\)/);
   assert.match(server, /app\.post\('\/api\/state',auth,allowed\('state:write'\),csrf/);
   assert.match(frontend, /headers\.set\('X-CSRF-Token',token\)/);
 });
