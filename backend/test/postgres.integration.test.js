@@ -72,6 +72,12 @@ test('PostgreSQL-backed login, CSRF, state persistence and logout', {
     });
     assert.equal(verifiedLogin.status, 200);
     assert.equal((await verifiedLogin.json()).user.role, 'admin');
+    const reusedOtp = await fetch(`${baseUrl}/api/auth/verify-otp`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ challengeId: loginData.challengeId, code: '123456' })
+    });
+    assert.equal(reusedOtp.status, 401, 'a verified OTP must not be reusable');
 
     const setCookies = verifiedLogin.headers.getSetCookie();
     const cookiePairs = setCookies.map(value => value.split(';', 1)[0]);
